@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
 import {Matrix4,Quaternion,Vector3} from 'three'
+import {flights,flightPose} from './gryphon-motion.mjs'
 const data=readFileSync('assets/stormwind.glb'),end=20+data.readUInt32LE(12),doc=JSON.parse(data.subarray(20,end))
 assert.equal(data.length,end+8+doc.buffers[0].byteLength)
 const parts={},sculptures={},mapped=doc.textures.map(()=>0)
@@ -83,7 +84,25 @@ assert.deepEqual(lions,{gate:6,landmarks:1})
 assert.deepEqual(decks.sort(),[-1,1])
 assert.ok(mapped.every(x=>x>0))
 const [clip]=doc.animations
-assert.equal(clip.channels.length,125)
+const gryphonId=node=>/^gate_Gryphon(\d+)_/.exec(node.name)?.[1]
+const routes=doc.scenes[doc.scene??0].nodes.filter(i=>gryphonId(doc.nodes[i])!==undefined)
+assert.equal(routes.length,flights.length)
+assert.equal(clip.channels.filter(c=>gryphonId(doc.nodes[c.target.node])===undefined).length,125)
+for(const i of routes){
+ const id=Number(gryphonId(doc.nodes[i]))
+ assert.equal(clip.channels.filter(c=>gryphonId(doc.nodes[c.target.node])===String(id)).length,25)
+ const track=path=>{
+   const c=clip.channels.find(({target})=>target.node===i&&target.path===path)
+   const {input,output}=clip.samplers[c.sampler]
+   return {time:attribute(input,1),values:attribute(output,3)}
+ }
+ const {time,values}=track('translation'),scale=track('scale').values
+ for(const [j,t] of time.entries()){
+   const p=flightPose(id,t)
+   assert.ok(Math.abs(scale[j*3]-(p?.scale??0))<1e-4)
+   if(p)assert.ok(new Vector3().fromArray(values,j*3).distanceTo(new Vector3(p.x,p.y,p.z))<1e-4)
+ }
+}
 const paths={}
 for(const {target,sampler} of clip.channels){
  const s=clip.samplers[sampler],time=doc.accessors[s.input],out=doc.accessors[s.output]
@@ -98,6 +117,9 @@ for(const {target,sampler} of clip.channels){
    const primitive=doc.meshes[parent.mesh].primitives[0]
    assert.equal(primitive.targets.length,4)
    for(const t of primitive.targets)assert.equal(doc.accessors[t.POSITION].count,doc.accessors[primitive.attributes.POSITION].count)
+ }else if(gryphonId(parent)!==undefined&&parent.mesh!==undefined){
+   const {COLOR_0,POSITION}=doc.meshes[parent.mesh].primitives[0].attributes
+   assert.equal(doc.accessors[COLOR_0].count,doc.accessors[POSITION].count)
  }else assert.ok(parent.children.length)
  const last=values.length-width
  let excursion=0
