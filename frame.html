@@ -48,7 +48,7 @@ footer #play svg{color:inherit}
 :is(#statues,#works,#fleet,#station,#tube,#royal,#command) button{border-radius:20px;font-size:13px;letter-spacing:1px;padding:8px 13px}
 :is(#statues,#works,#fleet,#station,#tube,#royal,#command) button[aria-pressed=true]{background:#ebca93;color:#17202c}
 .quiet :is(#statues,#works,#fleet,#station,#tube,#royal,#command){display:none}
-@media(max-width:360px){#statues:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px}}
+@media(max-width:440px){#statues:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px}}
 @media(max-width:420px){:is(#statues,#works,#fleet,#station,#tube,#royal,#command){gap:1px}:is(#statues,#works,#fleet,#station,#tube,#royal,#command) button{letter-spacing:0;padding:6px 4px}}
 @media(max-width:1160px){:is(#statues,#works,#fleet,#station,#tube,#royal,#command){top:96px}:is(#statues,#works,#fleet,#station,#tube,#royal,#command) button{padding:6px 5px;font-size:12px}}
 @media(max-width:1160px){body:has(:is(#station,#tube):not([hidden])) #route{top:148px}}
@@ -68,7 +68,7 @@ footer #play svg{color:inherit}
 <button id="hide" title="隐藏或显示界面 (H)" aria-label="隐藏或显示界面"><svg viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div id="route" hidden>暴风城　→　铁炉堡</div>
 <nav><button data-shot="0">全景</button><button data-shot="1">英雄谷</button><button data-shot="8">贸易区</button><button data-shot="13" title="旧城区 (O)">旧城区</button><button data-shot="14" title="矮人区 (D)">矮人区</button><button data-shot="2">暴风要塞</button><button data-shot="3">圣光大教堂</button><button data-shot="5">港口</button><button data-shot="4">矿道地铁</button><button data-shot="7">海底隧道</button><button data-shot="6">俯视</button></nav>
-<div id="statues" hidden><button data-shot="1">入城</button><button data-shot="16">群像</button><button data-shot="17">门楼</button><button data-shot="11">战锤</button><button data-shot="9">剑士</button><button data-shot="12">法师</button><button data-shot="10">游侠</button><button data-shot="18">近照</button><button data-shot="15">中卫</button></div>
+<div id="statues" hidden><button data-shot="1">入城</button><button data-shot="16">群像</button><button data-shot="17">门楼</button><button data-shot="30">狮鹫台</button><button data-shot="11">战锤</button><button data-shot="9">剑士</button><button data-shot="12">法师</button><button data-shot="10">游侠</button><button data-shot="18">近照</button><button data-shot="15">中卫</button></div>
 <div id="station" hidden><button data-shot="4">暴风城站</button><button data-shot="27">进站门</button><button data-shot="28">西侧洞口</button></div>
 <div id="tube" hidden><button data-shot="7">海底隧道</button><button data-shot="23">水族馆</button><button data-shot="29">东侧洞口</button></div>
 <div id="fleet" hidden><button data-shot="5">暴风港</button><button data-shot="21">双桅帆船</button><button data-shot="22">帆面与索具</button></div>

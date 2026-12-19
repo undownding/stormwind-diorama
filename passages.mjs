@@ -10,7 +10,7 @@ const data=id=>{
  return new Read(bytes.buffer,bytes.byteOffset+end+8+b.byteOffset+(a.byteOffset||0),a.count*(a.type==='VEC3'?3:1))
 }
 const geometry=new Map(),list=[],mat=new T.MeshBasicMaterial({side:T.DoubleSide})
-const area=new T.Box3(new T.Vector3(-9.7,.35,8),new T.Vector3(9.7,3.05,34))
+const area=new T.Box3(new T.Vector3(-9.7,.35,8),new T.Vector3(22.5,4.8,34))
 for(const n of doc.nodes){
  if(n.mesh===undefined)continue
  if(!geometry.has(n.mesh)){
@@ -22,6 +22,7 @@ for(const n of doc.nodes){
  }
  const obj=new T.Mesh(geometry.get(n.mesh),mat)
  obj.name=n.name
+ obj.userData.material=doc.materials[doc.meshes[n.mesh].primitives[0].material].name
  obj.position.fromArray(n.translation||[0,0,0])
  obj.quaternion.fromArray(n.rotation||[0,0,0,1])
  obj.scale.fromArray(n.scale||[1,1,1])
@@ -47,3 +48,56 @@ ray.set(new T.Vector3(0,2.1,20.91),new T.Vector3(0,0,-1))
 const center=ray.intersectObjects(list,false)[0]
 assert.ok(center.distance<.29)
 console.log('Both pedestrian routes clear at 924 sample points. Centre closed by',center.object.name)
+
+// The exterior approach must stay clear up to the recessed stone backing.
+// From inside the city the same samples must hit the unbroken wall face.
+const inward=new T.Vector3(-3,0,-24.8).normalize()
+const outward=inward.clone().negate()
+const across=new T.Vector3(-inward.z,0,inward.x)
+const down=new T.Vector3(0,-1,0)
+const spacing=Math.hypot(24.8,3)/6
+const at=(u,v,h)=>new T.Vector3(17.6,h,13.5).addScaledVector(across,u-spacing/2).addScaledVector(inward,v)
+// The bay next to the tower is solid again.
+ray.set(at(-spacing,-1.8,3.45),inward)
+assert.ok(ray.intersectObjects(list,false)[0]?.distance<.8,'Missing wall beside the royal tower')
+function checkPlank(u,v){
+ ray.set(at(u,v,3),down)
+ const deck=ray.intersectObjects(list,false).find(hit=>['wood','hex835236'].includes(hit.object.userData.material))
+ assert.ok(deck&&Math.abs(deck.point.y-2.4)<.02,`Missing landing at ${u}, depth ${v}`)
+}
+for(const x of [0,spacing]){
+ ray.far=8
+ for(let i=-6;i<=6;i++){
+   const u=i*.2
+   for(let h=2.54;h<=3.18+1.09*Math.sqrt(1-(u/1.43)**2);h+=.15){
+     ray.set(at(x+u,-6.8,h),inward)
+     const hit=ray.intersectObjects(list,false)[0]
+     assert.ok(hit&&Math.abs(hit.distance-7.5)<.07,`Missing or obstructed recess at ${x}, offset ${u}, height ${h}`)
+     ray.set(at(x+u,1.5,h),outward)
+     const back=ray.intersectObjects(list,false)[0]
+     assert.ok(back&&Math.abs(back.distance-.46)<.01,`Open city wall at ${x}, offset ${u}, height ${h}`)
+   }
+ }
+ ray.far=1.5
+ for(const v of [-1.9,-.7,.5])checkPlank(x+.375,v)
+ for(const [u,h] of [[0,4.6],[-1.63,3],[1.63,3]]){
+   ray.set(at(x+u,-1.8,h),inward)
+   assert.ok(ray.intersectObjects(list,false).length,`Missing arch surround at ${x}, offset ${u}`)
+ }
+}
+// A continuous floor and headroom behind the central pier, then a short
+// descending stair cut into the left side wall.
+ray.far=spacing
+for(const v of [-.5,0,.5]){
+ checkPlank(spacing/2,v)
+ for(const h of [2.55,3.2,3.94]){
+   ray.set(at(0,v,h),across)
+   assert.equal(ray.intersectObjects(list,false).length,0,'Blocked between gryphon bays')
+ }
+}
+for(const [i,u] of [-1.12,-1.37,-1.595,-1.805,-2.015].entries()){
+ ray.set(at(u,0,3.6),down)
+ const tread=ray.intersectObjects(list,false)[0]
+ assert.ok(tread&&Math.abs(tread.point.y-(2.311-i*.092))<.01,`Missing stair tread ${i+1}`)
+}
+console.log('Connected gryphon bays with solid rear wall, timber floor and five descending steps')

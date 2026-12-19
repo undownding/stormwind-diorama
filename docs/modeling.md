@@ -5,9 +5,9 @@
 ## 从脚本到离线页面
 
 1. [build.mjs](../build.mjs) 调用九个分区的 JavaScript 建模函数，输出以 Z 轴为竖直方向的 Sculta-Pipe 指令。[Sculta](https://github.com/wrong-nebula/sculta) 0.4.7 在严格模式下分批处理这些指令，导出各分区的 GLB 和等轴测工作图。
-2. 合并阶段读取九份 `.pipe` 文件，将 28,913 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
+2. 合并阶段读取九份 `.pipe` 文件，将 29,778 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
 3. [mesh.mjs](../mesh.mjs) 合并几何并细化枝叶，[bake.mjs](../bake.mjs) 烘焙环境遮蔽。城市和石雕共用一份遮蔽数据，车站及两列车各有独立数据。
-4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 958,726 个基础三角面。
+4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 974,310 个基础三角面。
 5. [pack.mjs](../pack.mjs) 将静态模型、遮蔽数据、法线贴图、狮徽和脚本嵌入 HTML。网页和 GLB 共用运动函数。昼夜光照、列车运行、反射、铁水流纹、火星和气泡由网页实时绘制。
 
 修改单个分区时，可用 `node build.mjs harbor` 快速查看港口的工作图。单独执行 `node build.mjs full` 会读取磁盘上现有的九份分区指令。要同步更新烘焙数据、最终模型和离线页面，运行 `npm run build`。
@@ -25,6 +25,7 @@
 ## 城区与镜头
 
 - **英雄谷**　从桥面看，前排左侧举锤、右侧托盔背剑，后排左侧斜持长杖、右侧托鹰垂弓。中卫背靠正墙，一手斜持断剑，一手持书。桥面尽头分出两条路，穿过外拱和转角庭院，从侧门入城。见 [gate.mjs](../gate.mjs)、[barbican.mjs](../barbican.mjs) 和 [gatehouse.mjs](../gatehouse.mjs)。
+- **狮鹫台**　从主城门右塔向右隔一格带箭孔的城墙，两个石拱朝英雄谷敞开。木地板在中柱后方连成一片，靠城内的一面保留整道石墙。稻草散落在木板上。左侧小拱沿墙通向塔楼，只建出入口处的五级下行台阶和扶手。[通行检查](../passages.mjs)从两面检查洞深和后墙，并核对中柱后方的净空、地板和台阶高度。
 - **贸易区和旧城区**　银行背靠南城墙，与拍卖行隔街相对，旅店和商铺沿喷泉周边的道路布置。东侧石桥通往旧城区的指挥所、靶场和训练场。见 [trade.mjs](../trade.mjs) 和 [oldtown.mjs](../oldtown.mjs)。
 - **要塞和教堂**　要塞位于东侧高地，正门向西南旋转 52°，两段阶梯通向城内。教堂广场设有喷泉、长椅和花坛。按 `3` 选择王宫塔旗，或按 `O` 选择兵营风旗。旗面和金边一起随风起伏，靠旗杆的一侧固定。见 [landmarks.mjs](../landmarks.mjs) 和 [flags.mjs](../flags.mjs)。
 - **暴风港**　西北岸设有三座栈桥、起重机、灯塔和四艘双桅船。八面帆的上下缘固定，中部与两侧随风摆动。按 `6` 选择帆面与索具近景。见 [harbor.mjs](../harbor.mjs) 和 [surface-motion.mjs](../surface-motion.mjs)。

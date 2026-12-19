@@ -101,14 +101,15 @@ const presets=[
  [[-.43,5.37,23.91],[.39,5.58,28.55]],
  [[stationX,-6.85,27.5],[stationX+.65,-6.58,42.6]],
  [[-35,-7.4,31.6],[-20,-6.3,48]],
- [[35,-7.4,31.6],[21.3,-5.1,50]]
+ [[35,-7.4,31.6],[21.3,-5.1,50]],
+ [[17.65,3.16,14.62],[23.68,6.54,26.33]]
 ]
 for(const i of [1,4,7,9,10,11,12,15,16])for(const p of presets[i])p[2]+=6
 const tramTimes={4:0,7:10.22,23:4.34,27:19.56,28:16.3,29:10.97}
 function shot(i,immediate=false){
  preset=i
  let [at,eye]=presets[i].map(x=>vec(...x))
- const bridge=i===1,heroes=(i>8&&i<=12)||i===15||i===16||i===17||i===18||i===26
+ const bridge=i===1,heroes=(i>8&&i<=12)||i===15||i===16||i===17||i===18||i===26||i===30
  const fov=bridge?Math.min(80,50*Math.max(1,1.58/camera.aspect)):innerWidth<innerHeight?Math.min(67,30*Math.pow(innerHeight/innerWidth,.76)):30
  orbit.minDistance=heroes||bridge?1.55:6
    orbit.maxPolarAngle=bridge?Math.PI*.607:Math.PI*.537

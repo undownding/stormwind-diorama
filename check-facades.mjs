@@ -178,8 +178,9 @@ for(const {name,zone} of groups){
 // Census guards catch a dropped loop or material change even when the
 // remaining parts still have perfect visibility.
 // The five glazed panels above the tram entrance are included in the rectangular panes.
+// The two gryphon bays replace two arrow slits on the right curtain.
 const inventory={rect:706,round:18,lancet:269,rose:36,porthole:56,transom:4,door:297,
-  slit:12,vent:12,lantern:84,beacon:1}
+  slit:10,vent:12,lantern:84,beacon:1}
 for(const [name,expected] of Object.entries(inventory)){
   if(counts[name]!==expected)issues.push({name,reason:'count',actual:counts[name]||0,expected})
 }

@@ -28,6 +28,8 @@ for(let t of [-1,1]){
  for(let i=0;i<73;i++){
  let x=(12.93+rand()*25.81)*t,y=-28.1+rand()*16.33
  let h=rand()*3.4+1.51
+ // Keep the approach below the gryphon landings without reseeding the forest.
+ if(x>13.6&&x<22&&y>-15.6)h=Math.min(h,1.38)
  if(i%6===0)oak(x,y,.47,h*.91)
  else pine(x,y,.39,h)
  }
