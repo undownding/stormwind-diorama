@@ -1,0 +1,85 @@
+import * as T from 'three'
+import {surfaceFor} from './surface-motion.mjs'
+import {fishFor} from './fish-motion.mjs'
+import {partFor} from './forge-motion.mjs'
+// Sculta glTF 2.0 exports use tightly packed vertex attributes, indexed triangles and parent groups.
+export function unpack(buffer){
+ const a=new DataView(buffer),end=20+a.getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,end-20)))
+ function get(id){
+ const v=doc.accessors[id],b=doc.bufferViews[v.bufferView]
+ return new ({5126:Float32Array,5125:Uint32Array,5123:Uint16Array}[v.componentType])(buffer,end+8+b.byteOffset+(v.byteOffset||0),v.count*(v.type==='VEC3'?3:v.type==='VEC2'?2:1))
+ }
+ let seed=5427
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ let parts={},m4=new T.Matrix4(),m3=new T.Matrix3(),v=new T.Vector3(),p=new T.Vector3(),r=new T.Quaternion(),s=new T.Vector3()
+ for(let n of doc.nodes)if(n.mesh!==undefined){
+ const f=doc.meshes[n.mesh].primitives[0],mat=doc.materials[f.material],key=mat.name
+ const statue=mat.extras?.sculpture
+ const zone=statue?'sculpture':fishFor(n.name)||surfaceFor(n.name)||partFor(n.name) || (key==='water'?'sea':n.name.startsWith('tram_train')?'train':n.name.startsWith('tram_returnTrain')?'returnTrain':n.name.startsWith('tram_')?'station':'world')
+ const g=parts[zone]??={V:[],N:[],C:[],M:[],I:[]}
+ m4.compose(p.fromArray(n.translation||[0,0,0]),r.fromArray(n.rotation||[0,0,0,1]),s.fromArray(n.scale||[1,1,1]))
+ m3.getNormalMatrix(m4)
+ let positions=get(f.attributes.POSITION),normals=get(f.attributes.NORMAL),idx=get(f.indices)
+ let {baseColorFactor:c,metallicFactor:m}=mat.pbrMetallicRoughness
+ let type=statue?13:key==='hexff5716'?14:key==='hex51f69a'?9:key==='hex137ca6'?10:key==='grass'?11:key==='glass'?1:key==='lamp'?2:key==='aqua'?3:['stone','plaster','slate','paving','hexc1b8aa','hexc4bbad','hexb5ac9c','hexbab3a6','hexb3ab9e','hexb8afa2','hexe1bc98','hexebddbe','hexceb591','hexddc9ad','hexd8d0bf'].includes(key)?4:['roof','navy','tile','hex3e6381','hex2e4d72','hex553c76','hex753327','hex883c2e','hex71322a','hex85372a'].includes(key)?5:key==='rock'||n.name.startsWith('city_wilds')?6:n.name.startsWith('grove')&&['hex646262','hex6c6961','hex514f51'].includes(key)?6:(n.name.startsWith('grove')&&key!=='timber')||(n.name.startsWith('gate_outerArches')&&['pine','leaf'].includes(key))?7:key==='wood'||key==='timber'?8:0
+ if(zone.startsWith('canvas')||zone.startsWith('flag'))type=19
+ if(n.name.startsWith('dwarves_')){
+   const id=n.name.split('_')[1]
+   if(id==='pour')type=16
+   if(id==='bath')type=15
+   if(id==='firebox')type=17
+   if(id==='hammer'&&type===14)type=18
+ }
+ let start=g.V.length/3,shade=(Math.sin(start*57.27)*.5+.5)
+ for(let i=0;i<positions.length;i+=3){
+ v.fromArray(positions,i).applyMatrix4(m4)
+ g.V.push(v.x,v.y,v.z)
+ v.fromArray(normals,i).applyMatrix3(m3).normalize()
+ g.N.push(v.x,v.y,v.z)
+ g.C.push(c[0],c[1],c[2])
+ g.M.push(m,type,shade)
+ }
+ // Pass each air bubble's centre height and phase through its own vertices.
+ if(zone==='station'&&key==='aqua'&&Math.abs(g.V[start*3+2]-27.459)<.07){
+   let lo=Infinity,hi=-Infinity
+   for(let j=start*3+1;j<g.V.length;j+=3){lo=Math.min(lo,g.V[j]);hi=Math.max(hi,g.V[j])}
+   if(hi-lo<.13){
+     for(let j=start*3;j<g.M.length;j+=3){g.M[j]=(lo+hi)/2;g.M[j+1]=20}
+   }
+ }
+ for(let i of idx)g.I.push(start+i)
+ // Distribute small boughs along the Sculta canopies with an area-weighted surface sample.
+ if(type===7){
+ let pine=['pine','leaf','tree'].includes(key)
+ for(let j=0;j<idx.length;j+=3){
+ const point=i=>new T.Vector3().fromArray(g.V,3*(start+idx[j+i]))
+ let p=point(0),u=point(1).sub(p),w=point(2).sub(p),normal=new T.Vector3().crossVectors(u,w)
+ let amount=Math.floor(normal.length()*(pine?4.8:10)+random())
+ normal.normalize()
+ if(pine&&normal.y<-.1)continue
+ for(let t=0;t<amount;t++){
+ let f=random(),b=random()
+ if(f+b>1){f=1-f;b=1-b}
+ let center=p.clone().addScaledVector(u,f).addScaledVector(w,b)
+ let width=(pine?.105:.083)*(.5+random()),length=(pine?.39:.18)*(.6+random())
+ let offset=new T.Vector3(normal.z,random()-.5,-normal.x).normalize().multiplyScalar(width)
+ let nn=normal.clone().add(vecRand()).normalize()
+ function vecRand(){return new T.Vector3(random()-.5,random()*.95-.25,random()-.5)}
+ let end=center.clone().addScaledVector(nn,length)
+ if(pine)end.y-=length*(.62+random()*.61)
+ let bright=.46+random()*.84,at=g.V.length/3
+ for(let a of [center.clone().sub(offset),center.clone().add(offset),end]){
+ g.V.push(a.x,a.y,a.z);g.N.push(nn.x,nn.y,nn.z)
+ g.C.push(c[0]*bright,c[1]*bright,c[2]*bright);g.M.push(0,7,shade)
+ }
+ g.I.push(at,at+1,at+2,at,at+2,at+1)
+ }
+ }
+ }
+ }
+ for(let part of Object.values(parts)){
+ for(let k of ['V','N','C','M'])part[k]=new Float32Array(part[k])
+ part.I=new Uint32Array(part.I)
+ }
+ return parts
+}

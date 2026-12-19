@@ -1,0 +1,43 @@
+# Dependencies and package-manager output
+node_modules/
+.npm/
+npm-debug.log*
+*.tgz
+
+# Generated models, offline pages, reports and archives
+/assets/
+/暴风城.html
+/五英雄验收图.html
+/复核报告.md
+/*.zip
+/test.glb
+/*.jpg
+
+# Keep only the screenshots linked from the documentation
+/previews/*
+!/previews/day.jpg
+!/previews/night.jpg
+!/previews/gateview.jpg
+!/previews/rail.jpg
+!/previews/forge.jpg
+!/previews/port.jpg
+
+# Local experiments, reference files and LAN preview
+/scratch/
+/启动局域网验收.cmd
+sculta.json
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

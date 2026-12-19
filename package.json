@@ -1,0 +1,12 @@
+{
+  "name":"stormwind-diorama",
+  "private":true,
+  "type":"module",
+  "scripts":{
+    "statues":"node check-hair.mjs && node check-joints.mjs --strict && node check-statues.mjs --skip-city",
+    "build":"npm run statues && node normals.mjs && node build.mjs && node build.mjs full && node bake.mjs && node texture-model.mjs && node check-statues.mjs && node pack.mjs",
+    "pack":"node pack.mjs"
+  },
+  "dependencies":{"sculta-3d":"0.4.7","three":"0.180.0"},
+  "devDependencies":{"esbuild":"0.25.10","playwright-core":"1.55.0"}
+}

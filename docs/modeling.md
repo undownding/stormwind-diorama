@@ -1,0 +1,72 @@
+# 建模笔记
+
+[返回项目首页](../README.md)
+
+## 从脚本到离线页面
+
+1. [build.mjs](../build.mjs) 调用九个分区的 JavaScript 建模函数，输出以 Z 轴为竖直方向的 Sculta-Pipe 指令。[Sculta](https://github.com/wrong-nebula/sculta) 0.4.7 在严格模式下分批处理这些指令，导出各分区的 GLB 和等轴测工作图。
+2. 合并阶段读取九份 `.pipe` 文件，将 27,171 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
+3. [mesh.mjs](../mesh.mjs) 合并几何并细化枝叶，[bake.mjs](../bake.mjs) 烘焙环境遮蔽。城市和石雕共用一份遮蔽数据，车站及两列车各有独立数据。
+4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 933,294 个基础三角面。
+5. [pack.mjs](../pack.mjs) 将静态模型、遮蔽数据、法线贴图和脚本嵌入 HTML。网页和 GLB 共用运动函数。昼夜光照、列车运行、反射、铁水流纹、火星和气泡由网页实时绘制。
+
+修改单个分区时，可用 `node build.mjs harbor` 快速查看港口的工作图。单独执行 `node build.mjs full` 会读取磁盘上现有的九份分区指令。要同步更新烘焙数据、最终模型和离线页面，运行 `npm run build`。
+
+### 材质与光照
+
+[normals.mjs](../normals.mjs) 生成两张 1024 × 1024 无缝贴图。RGB 通道存储 OpenGL 切线空间法线，Alpha 通道存储线性明暗变化。砖墙的平铺周期为 7.04 × 6.8 米，屋瓦为 4.32 × 3.68 米。网页使用世界空间投影，GLB 为每个实例保存 UV 和切线。
+
+[light.mjs](../light.mjs) 控制昼夜变化、水面和后期效果。网页使用 4096 像素的定向光阴影贴图。一天持续 120 秒，水波倒影与水下光斑随时间变化。
+
+## 城区与镜头
+
+- **英雄谷**　从桥面看，前排左侧举锤、右侧托盔背剑，后排左侧斜持长杖、右侧托鹰垂弓。中卫背靠正墙，一手斜持断剑，一手持书。桥面尽头分出两条路，穿过外拱和转角庭院，从侧门入城。见 [gate.mjs](../gate.mjs)、[barbican.mjs](../barbican.mjs) 和 [gatehouse.mjs](../gatehouse.mjs)。
+- **贸易区和旧城区**　银行背靠南城墙，与拍卖行隔街相对，旅店和商铺沿喷泉周边的道路布置。东侧石桥通往旧城区的指挥所、靶场和训练场。见 [trade.mjs](../trade.mjs) 和 [oldtown.mjs](../oldtown.mjs)。
+- **要塞和教堂**　要塞位于东侧高地，正门向西南旋转 52°，两段阶梯通向城内。教堂广场设有喷泉、长椅和花坛。按 `3` 选择王宫塔旗，或按 `O` 选择兵营风旗。旗面和金边一起随风起伏，靠旗杆的一侧固定。见 [landmarks.mjs](../landmarks.mjs) 和 [flags.mjs](../flags.mjs)。
+- **暴风港**　西北岸设有三座栈桥、起重机、灯塔和四艘双桅船。八面帆的上下缘固定，中部与两侧随风摆动。按 `6` 选择帆面与索具近景。见 [harbor.mjs](../harbor.mjs) 和 [surface-motion.mjs](../surface-motion.mjs)。
+- **矮人区**　按 `D` 可以观察锻锤、齿轮传动和出铁槽。主轮每 8 秒转一圈，两侧小轮以 24 比 9 的齿数比反转。锻锤每 1.6 秒落下一次。机械、旗帜、帆面和鱼群的循环周期为 24 秒，铁水表面为 48 秒。见 [dwarves.mjs](../dwarves.mjs)、[forge-motion.mjs](../forge-motion.mjs) 和 [molten.mjs](../molten.mjs)。
+- **矿道地铁**　两列三节吊轨车沿双线往返，每 30 秒循环一次。按 `5` 看车站，按 `8` 进入海底隧道，再选水族馆观察四个水箱里的 20 条鱼。切换镜头会重新定位列车，其他动画继续播放。剖面把车站和海底段放在一起，未建模铁炉堡城区与全线。见 [tram.mjs](../tram.mjs) 和 [fish-motion.mjs](../fish-motion.mjs)。
+
+## 五尊石雕
+
+[heroes.mjs](../heroes.mjs) 汇总人物和道具，[sculpt.mjs](../sculpt.mjs)、[visage.mjs](../visage.mjs) 和 [hair.mjs](../hair.mjs) 分别处理形体、五官和发束。五尊石雕由脚本建模，共 59,298 个三角面，台座由城区单独生成。参考模型仅用于核对构图与姿态，未使用其中的顶点或贴图。
+
+| 人物 | 三角面 | 近景观察点 |
+| --- | ---: | --- |
+| 库德兰 | 9,018 | 腰扣、裙甲、靴口、发束上的金箍与举锤姿势 |
+| 达纳斯 | 9,588 | 短发与鬓角、托盔手势和背剑 |
+| 卡德加 | 10,250 | 后梳短发、长须、高领、杖尾与袍摆的间距 |
+| 奥蕾莉亚 | 16,956 | 耳尖、绕过护肩的发束、猎鹰与弓弦 |
+| 图拉扬 | 13,486 | 断剑的凹槽与斜断口、反握剑柄的手指和托书手 |
+
+运行 `npm run statues` 可独立检查发片交叉、零件连接、索引、法线、三角面面积和台座贴合。完整构建还会逐字节核对独立文件与城市中石雕的顶点、法线和索引，并比对材质。发根和衣甲内衬允许有隐藏的嵌接，外观仍需结合近景判断。
+
+在浏览器地址末尾加 `?view=grip` 可以直接查看握剑近景。要生成可放大的离线图册，请在项目根目录依次运行以下命令。截图脚本使用本机 Chrome，路径设置见[项目首页](../README.md)。
+
+```sh
+node portraits.mjs --export
+node portraits.mjs --export --hands
+node portraits.mjs --export --locks
+node gallery.mjs
+```
+
+打开 `五英雄验收图.html`，每尊可查看四个全身角度、四个头部角度和八个双手特写。另有奥蕾莉亚的发束与肩甲近景。
+
+## 复核与预览
+
+完整构建后运行 `node review.mjs`，生成 `复核报告.md`。脚本分别检查建筑交叠、地面接触、入口与桥面连通性、船帆间距和城门两侧路线。几何检测依赖采样间距，小于步长的细节可能漏检。当前两处桥头在直行约 1 米后净宽不足 0.48 米，需要转弯。具体坐标见报告。
+
+以下命令从离线页面截取日景、夜景和地铁视角，并生成两组四镜头 WebP 预览。临时截图写入 `scratch/`，动画写入 `previews/`。
+
+```sh
+node pack.mjs --preview
+node check.mjs scratch/day,15.85 scratch/night,22 scratch/rail,22,4
+node preview.mjs
+node preview.mjs --flags
+```
+
+## 参考资料
+
+- 城市方位与线路参考[城市地图](https://wotlkdb.com/static/images/wow/maps/enus/original/1519.jpg)、[暴风港](https://warcraft.wiki.gg/wiki/Stormwind_Harbor)和[矿道地铁](https://warcraft.wiki.gg/wiki/Deeprun_Tram)。
+- 英雄谷的人物站位与构图参考 [Dongming Yang 的画作](https://www.reddit.com/r/wow/comments/kxtkhk/stormwind_city_by_dongming_yang/)、[桥面截图](https://wow.zamimg.com/uploads/screenshots/normal/1102806-.jpg)和[英雄谷资料](https://warcraft.wiki.gg/wiki/Valley_of_Heroes)。
+- 贸易区布局参考[暴风城导览](https://www.wowhead.com/guide/stormwind-city-important-locations)和[银行位置说明](https://warcraft.wiki.gg/wiki/List_of_bank_locations)。
