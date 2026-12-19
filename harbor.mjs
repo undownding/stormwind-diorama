@@ -1,3 +1,4 @@
+import {towerEntry} from './tower-entry.mjs'
 export function harbor(g){
 const {box:B,cone:C,cyl:D,ball:S,poly:P,beam:L,ring:R,group}=g
 const pm=[-1,1],pi=Math.PI
@@ -44,7 +45,9 @@ for(let j=0;j<3;j++){
 }
 for(let y of [14,19,24,28]){
  D('iron',-18.98,y,2.29,.093,2.97,12)
- D('glass',-18.98,y,3.92,.28,.56,8)
+ D('lantern',-18.98,y,3.92,.28,.56,8)
+ D('brass',-18.98,y,3.654,.308,.075,8)
+ for(let i=0;i<8;i++)D('iron',-18.98+.275*Math.cos(i*pi/4),y+.275*Math.sin(i*pi/4),3.92,.019,.56,6)
  C('navy',-18.98,y,4.39,.39,.06,.41,8)
 }
 // Beacon over the headland
@@ -52,6 +55,16 @@ let x=-33,y=10.46
 C('rock',x,y,.37,3.45,2.38,2.24,13)
 C('slate',x,y,2.31,2.12,1.68,1.96,18)
 C('trim',x,y,5.97,1.68,1.12,5.8,24)
+towerEntry(g,x,y,1.526,2.117,4)
+for(let i=0;i<6;i++){
+ const a=i*pi/3,level=3.99+(i%2)*1.99,r=1.68-(level-3.07)*.56/5.8
+ const p=t=>[x+(r+t)*Math.cos(a),y+(r+t)*Math.sin(a),level]
+ const face=[0,90,i*60]
+ D('iron',...p(.014),.343,.219,24,face)
+ D('glass',...p(.124),.254,.048,24,face)
+ R('bronze',...p(.144),.28,.046,face,24)
+ B('iron',...p(.155),.047,.535,.046,i*60)
+}
 for(let [z,r] of [[3,1.79],[5,1.57],[7,1.39],[8.87,1.612],[10.69,1.51]])D('slate',x,y,z,r,.24,32)
 D('lamp',x,y,9.74,.89,1.53,32)
 for(let j=0;j<12;j++){

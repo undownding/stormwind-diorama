@@ -54,7 +54,9 @@ npm run build
 | --- | --- |
 | `npm run statues` | 独立生成并检查石雕的网格、连接和台座贴合情况，完整构建已包含此步骤 |
 | `node inspect.mjs` | 构建后核对分区、贴图、顶点属性和 125 条动画通道的循环端点 |
-| `node review.mjs` | 构建后检查建筑、地面、通行空间、港口和城门，写入本地 `复核报告.md` |
+| `node review.mjs` | 构建后检查建筑、门窗、地面、通行空间、港口和城门，写入本地 `复核报告.md` |
+| `node check-facades.mjs` | 核对窗框、窗棂、门板、灯罩和玻璃外露情况，添加 `--json` 可查看逐件坐标和结果 |
+| `node pack.mjs --preview` 后运行 `node facade-views.mjs` | 按建筑分组渲染日景和夜景，生成可离线浏览的 `建筑验收图.html` |
 | `node verify.mjs` | 构建后用无头 Chrome 测试时间轴、镜头切换和窄屏布局 |
 
 浏览器测试和截图脚本默认使用 Windows 上的 `C:/Program Files/Google/Chrome/Application/chrome.exe`。其他安装位置需调整相应脚本的 `executablePath`。生成石雕图册和动画预览的步骤见[建模笔记](docs/modeling.md)。

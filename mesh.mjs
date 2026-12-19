@@ -13,6 +13,7 @@ function materialKind(mat,name){
  if(key==='hex137ca6')return 10
  if(key==='grass')return 11
  if(key==='glass')return 1
+ if(key==='lantern')return 21
  if(key==='lamp')return 2
  if(key==='aqua')return 3
  if(key==='rock'||name.startsWith('city_wilds'))return 6
@@ -21,8 +22,20 @@ function materialKind(mat,name){
  return key==='wood'||key==='timber'?8:0
 }
 
+// Store a pane-local gradient in the unused glass colour channels. Measure
+// the exported instance, since Sculta may share its mesh with a rotated box.
+function paneFrame(positions,matrix){
+ const bounds=new T.Box3(),p=new T.Vector3()
+ for(let i=0;i<positions.length;i+=3)bounds.expandByPoint(p.fromArray(positions,i).applyMatrix4(matrix))
+ const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
+ const axis=size.x>size.z?'x':'z'
+ // Give each light a stable intensity even if neighbouring trim is rebuilt.
+ const seed=Math.sin(Math.round(center.x*10)*.81+Math.round(center.z*10)*1.52+Math.round(center.y*10)*.35)
+ return {shade:.5+.5*seed,axis,lo:bounds.min,size}
+}
+
 // Sculta glTF 2.0 exports use tightly packed vertex attributes, indexed triangles and parent groups.
-export function unpack(buffer){
+export function unpack(buffer,onPart){
  const a=new DataView(buffer),end=20+a.getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,end-20)))
  function get(id){
  const v=doc.accessors[id],b=doc.bufferViews[v.bufferView]
@@ -53,15 +66,18 @@ export function unpack(buffer){
  // Bake the per-object tint into the non-metallic brick colour, freeing
  // params.xz for the deck angle and crosswise coordinate after batching.
  const floor=type===4?pavingFrame(positions,idx,m4):null
+ const pane=type===1?paneFrame(positions,m4):null
+ if(pane)shade=pane.shade
  if(floor)c=c.map(value=>value*(.9+.2*shade))
  for(let i=0;i<positions.length;i+=3){
  v.fromArray(positions,i).applyMatrix4(m4)
  g.V.push(v.x,v.y,v.z)
  if(floor)g.M.push(floor.angle,type,floor.v(v))
  else g.M.push(m,type,shade)
+ if(pane)g.C.push((v[pane.axis]-pane.lo[pane.axis])/pane.size[pane.axis],(v.y-pane.lo.y)/pane.size.y,1)
+ else g.C.push(c[0],c[1],c[2])
  v.fromArray(normals,i).applyMatrix3(m3).normalize()
  g.N.push(v.x,v.y,v.z)
- g.C.push(c[0],c[1],c[2])
  }
  // Pass each air bubble's centre height and phase through its own vertices.
  if(zone==='station'&&key==='aqua'&&Math.abs(g.V[start*3+2]-27.459)<.07){
@@ -71,6 +87,7 @@ export function unpack(buffer){
      for(let j=start*3;j<g.M.length;j+=3){g.M[j]=(lo+hi)/2;g.M[j+1]=20}
    }
  }
+ onPart?.(n.name,zone,g.I.length,idx.length)
  for(let i of idx)g.I.push(start+i)
  // Distribute small boughs along the Sculta canopies with an area-weighted surface sample.
  if(type===7){

@@ -5,9 +5,9 @@
 ## 从脚本到离线页面
 
 1. [build.mjs](../build.mjs) 调用九个分区的 JavaScript 建模函数，输出以 Z 轴为竖直方向的 Sculta-Pipe 指令。[Sculta](https://github.com/wrong-nebula/sculta) 0.4.7 在严格模式下分批处理这些指令，导出各分区的 GLB 和等轴测工作图。
-2. 合并阶段读取九份 `.pipe` 文件，将 26,879 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
+2. 合并阶段读取九份 `.pipe` 文件，将 28,659 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
 3. [mesh.mjs](../mesh.mjs) 合并几何并细化枝叶，[bake.mjs](../bake.mjs) 烘焙环境遮蔽。城市和石雕共用一份遮蔽数据，车站及两列车各有独立数据。
-4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 910,694 个基础三角面。
+4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 925,770 个基础三角面。
 5. [pack.mjs](../pack.mjs) 将静态模型、遮蔽数据、法线贴图和脚本嵌入 HTML。网页和 GLB 共用运动函数。昼夜光照、列车运行、反射、铁水流纹、火星和气泡由网页实时绘制。
 
 修改单个分区时，可用 `node build.mjs harbor` 快速查看港口的工作图。单独执行 `node build.mjs full` 会读取磁盘上现有的九份分区指令。要同步更新烘焙数据、最终模型和离线页面，运行 `npm run build`。
@@ -56,7 +56,11 @@ node gallery.mjs
 
 ## 复核与预览
 
-完整构建后运行 `node review.mjs`，生成 `复核报告.md`。脚本分别检查建筑交叠、地面接触、入口与桥面连通性、船帆间距和城门两侧路线。几何检测依赖采样间距，小于步长的细节可能漏检。当前两处桥头在直行约 1 米后净宽不足 0.48 米，需要转弯。具体坐标见报告。
+完整构建后运行 `node review.mjs`，生成 `复核报告.md`。脚本分别检查门窗、建筑交叠、地面接触、入口与桥面连通性、船帆间距和城门两侧路线。几何检测依赖采样间距，小于步长的细节可能漏检。当前两处桥头在直行约 1 米后净宽不足 0.48 米，需要转弯。具体坐标见报告。
+
+[门窗检查](../check-facades.mjs)按实体网格测量窗框、局部遮挡和门板位置。西街和临水房屋按四面分组，窗台高度随石基和楼层调整。网页用每扇窗的局部坐标模拟天空反光和室内暖光，分格由实体窗棂形成。玻璃为不透明外观材质。修改房型或数量后，应核对检查脚本的构件尺寸和数量清单。
+
+依次运行 `node pack.mjs --preview` 和 `node facade-views.mjs` 可生成 `建筑验收图.html`。图册按两个相反的斜角观察单体，保留原有顶点与环境遮蔽，临时隐藏相邻建筑。跨楼遮挡和门前空间仍需结合完整场景检查。
 
 以下命令从离线页面截取日景、夜景和地铁视角，并生成两组四镜头 WebP 预览。临时截图写入 `scratch/`，动画写入 `previews/`。
 

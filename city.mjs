@@ -1,3 +1,4 @@
+import {towerEntry} from './tower-entry.mjs'
 export function city(g){
 const {box:B,cone:C,cyl:D,ball:S,poly:P,beam:L,ring:R,group}=g
 let seed=93856
@@ -86,7 +87,8 @@ function lantern(x,y,z){
  D('iron',x,y,z+.86,.055,1.72,8)
  D('brass',x,y,z+.21,.13,.42,8)
  C('iron',x,y,z+1.7,.08,.227,.2,6)
- D('glass',x,y,z+1.99,.17,.4,6)
+ D('lantern',x,y,z+1.99,.17,.4,6)
+ for(let i=0;i<6;i++)D('iron',x+.166*Math.cos(i*pi/3),y+.166*Math.sin(i*pi/3),z+1.99,.014,.408,5)
  C('navy',x,y,z+2.32,.28,.035,.28,6)
 }
 function bridge(x,y,a,w,span=3.69){
@@ -148,47 +150,75 @@ function house(x,y,w,d,h,a=0,tile=false,z=1){
  function b(m,u,v,j,W,D,H,ax=0){B(m,x+u*c-v*s,y+v*c+u*s,z+j,W,D,H,[0,ax,a])}
  let roof=tile?pick(['tile','tile','copper']):pick(['navy','roof','roof','#3e6381','#2e4d72'])
  let wall=pick(['plaster','stone','#ceb591','#ddc9ad','#d8d0bf']),r=w*(.51+rand()*.27),l=Math.hypot(w*.5,r),an=Math.atan2(r,w*.5)*180/pi
- b('slate',0,0,.33,w+.19,d+.2,.66)
- b(wall,0,0,h*.5+.21,w,d,h-.4)
+ // Lay out both storeys from the actual plinth and eaves, including short houses.
+ const floor=Math.max(1.91,h*.49),upper=(floor+h)/2,lower=(.66+floor)/2
+ const overhang=Math.min(.263,d*.108),shutters=w>2.94&&h>3.7
+ b('slate',0,0,.33,w+.19,d+.112,.66)
+ b(wall,0,0,(h+.61)/2,w,d,h-.61)
  P(wall,[[-w/2,0],[w/2,0],[0,r]],-d/2,d/2,[90,0,a],[x,y,z+h])
- b('timber',0,0,h,w+.09,d+.18,.145)
- b('timber',0,0,h*.48,w+.12,d+.14,.18)
- for(let t of pm){
- b(roof,t*w*.269,0,h+r*.475,l*1.15,d+.56,.225,t*an)
- b('timber',t*w*.269,-d*.5-.28,h+r*.475,l*1.15,.095,.2,t*an)
- for(let v of pm)b('timber',t*(w/2-.038),v*(d/2-.038),h*.5,.174,.174,h)
- b('timber',t*w*.23,-d*.5,h+r*.23,.12,.087,r*.5)
- for(let j of [h*.717,h*.247]){
- b('timber',t*w*.266,-d*.5,j,.75,.113,h*.266)
- b('glass',t*w*.266,-d*.5-.061,j,.521,.044,h*.185)
- b('timber',t*w*.266,-d*.5-.094,j,.064,.043,h*.204)
- b('timber',t*w*.266,-d*.5-.11,j,.616,.043,.052)
- b('timber',t*w*.266,-d*.5-.1,j-h*.124,.91,.236,.1)
- for(let u of pm)b('glass',u*w*.5,t*d*.237,j,.042,.574,h*.19)
+ b('timber',0,0,h,w+.12,d+.18,.145)
+ b('timber',0,0,floor,w+.143,d+.154,.164)
+ b('wood',0,0,floor+.091,w+.16,d+.174,.042)
+ // Use the same joinery on all four faces. The sill projects less in narrow lanes.
+ function casement(side,t,at,j,W,H){
+   const panel=(m,u,v,k,width,depth,height)=>side
+     ? b(m,t*(w/2+v),at+u,j+k,depth,width,height)
+     : b(m,at+u,t*(d/2+v),j+k,width,depth,height)
+   panel('timber',0,.031,0,W+.116,.086,H+.126)
+   panel('glass',0,.074,0,W,.028,H)
+   for(const s of pm)panel('timber',s*(W/2+.026),.083,0,.066,.076,H+.103)
+   panel('wood',0,.075,H/2+.038,W+.157,.122,.078)
+   panel('timber',0,.097,0,.042,.041,H+.023)
+   panel('timber',0,.103,H*.092,W+.016,.043,.044)
+   panel('wood',0,.077,-H/2-.042,W+.197,side?.166:.237,.086)
+   if(!side&&j===upper&&shutters){
+     for(const s of pm){
+       const x=s*(W/2+.177)
+       panel(tile?'#733e31':'#405773',x,.042,0,.185,.082,H+.046)
+       for(const t of pm)panel('iron',x,.087,t*H*.315,.199,.023,.034)
+     }
+   }
  }
+ for(const t of pm){
+   for(const v of pm){
+     b('timber',t*(w/2-.024),v*(d/2-.024),(h+.61)/2,.161,.161,h-.61)
+     casement(false,v,t*w*.247,upper,Math.min(.616,w*.209),Math.min(.95,(h-floor)*.528))
+     casement(false,v,t*(v<0?w*.25+.15:w*.244),lower,
+       v<0?Math.min(.51,w*.5-.808):.519,Math.min(.72,floor-1.098))
+     const width=Math.min(.524,d*.5-.435)
+     casement(true,v,t*d*.234,upper,width,Math.min(.829,(h-floor)*.486))
+     casement(true,v,t*d*.234,lower,width,Math.min(.667,floor-1.122))
+     // Raking bargeboard, and two braces tenoned into the gable post.
+     b('timber',t*w*.269,v*(d/2+overhang),h+r*.462,l*1.16,.11,.264,t*an)
+     const run=w*.359,rise=r*.548
+     b('timber',t*run/2,v*(d/2+.029),h+rise/2,Math.hypot(run,rise),.092,.086,t*Math.atan2(rise,run)*180/pi)
+   }
+   b('timber',0,t*(d/2+.034),h+r*.48,.132,.123,r*.962)
+   b('timber',0,t*(d/2+.03),upper,.126,.089,h-floor)
+   b('timber',t*(w/2+.023),0,(h+.66)/2,.124,.124,h-.66)
+   b('timber',t*(w/2+.049),0,h-.064,.146,d+2*overhang,.139)
+   b(roof,t*w*.269,0,h+r*.462+.049,l*1.17,d+2*overhang,.188,t*an)
  }
- b('timber',0,-d*.5,h+r*.39,.13,.11,r*.86)
- b('dark',0,-d*.51,.85,.91,.09,1.7)
- b('wood',0,-d*.51-.047,.8,.69,.07,1.57)
- for(let t of pm){
- b('timber',t*w*.269,d*.5+.27,h+r*.475,l*1.15,.105,.23,t*an)
- b('timber',t*w*.246,d*.503,h*.718,.83,.1,.98)
- b('glass',t*w*.246,d*.51+.011,h*.718,.62,.097,.79)
- b('wood',t*w*.246,d*.51+.072,h*.718,.063,.07,.92)
- b('timber',t*w*.246,d*.51+.097,h*.718,.73,.064,.065)
- for(let v of pm){
- b('timber',t*w*.248+v*.467,-d*.5-.1,h*.717,.154,.142,h*.269)
- b('wood',t*w*.25+v*.202,-d*.5-.186,h*.717-h*.166,.091,.18,.254,32)
+ b('timber',0,d/2+.028,lower,.128,.104,floor-.66)
+ // The entire door, including the bottom of each plank, clears the projecting stone base.
+ const front=-d/2+.056
+ b('dark',0,front-.083,.873,.852,.122,1.68)
+ b('wood',0,front-.147,.88,.697,.052,1.57)
+ for(let i=-2;i<=2;i++)b(i%2?'wood':'#835236',i*.139,front-.178,.882,.132,.033,1.549)
+ for(const t of pm){
+   b('timber',t*.394,front-.11,.884,.112,.202,1.663)
+   b('iron',-.123,front-.204,.861+t*.506,.451,.029,.066)
+   b('wood',t*.397,front-.133,1.628,.147,.232,.103)
  }
- b('timber',t*.26*w,-d*.5-.056,h*.455,.113,.146,w*.52,t*52)
- for(let j of [0,1,2])b(roof,t*w*(.113+.137*j),0,h+r*(.78-.274*j),l*.313,d+.615,.253,t*an)
- }
- b('timber',0,d*.501,h+r*.32,.11,.13,r*.76)
- b('timber',0,d*.5+.024,h*.31,.112,.129,h*.55)
- b('timber',0,-d*.51-.31,1.97,1.36,.69,.146)
- b('navy',0,0,h+r,.25,d+.59,.18)
- b('stone',.31*w,.26*d,h+r*.62,.49,.56,r*.89)
- b('slate',.31*w,.26*d,h+r*1.09,.63,.69,.21)
+ b('timber',0,front-.123,1.731,.979,.23,.121)
+ b(roof,0,front-.193,1.809,1.063,.398,.067)
+ b('iron',.208,front-.208,.871,.09,.034,.159)
+ S('brass',x+.208*c-(front-.246)*s,y+(front-.246)*c+.208*s,z+.874,.051,.049,.051,8)
+ b('ashlar',0,front-.241,.056,.971,.331,.114)
+ b('navy',0,0,h+r+.064,.246,d+2*overhang+.143,.179)
+ b('stone',.31*w,.26*d,h+r*.662,.49,.56,r*.842)
+ b('slateBlock',.31*w,.26*d,h+r*1.083,.623,.678,.151)
+ b('dark',.31*w,.26*d,h+r*1.083+.079,.344,.395,.027)
 }
 // Keep the northern waterfront free next to the cathedral bridge.
 g.offset(0)
@@ -201,22 +231,36 @@ house(-27.56,-4.79,2.46,2.69,3.91,90)
 g.offset(7)
 group('town')
 house(-22.92,2.34,2.96,2.97,3.65,180)
-for(let i=0;i<3;i++)house(7.925,10.83+i*3.385,2.79,1.87,3.29+rand(),-90,true)
+for(let i=0;i<3;i++)house(8.097,10.83+i*3.385,2.79,1.87,3.29+rand(),-90,true)
 for(let i=0;i<2;i++)house(-28.87,3.67+i*4.34,3.04,2.74,3.26+rand(),90)
-for(let i=0;i<3;i++)house(1.206,9.95+i*3.75,3.01,1.69,3.92+rand(),90)
+// Keep the rear eaves clear of the transept and a walkway along the canal.
+for(let i=0;i<3;i++)house(1.112,9.95+i*3.75,3.01,1.585,3.92+rand(),90)
 g.offset(0)
-for(let x of [-25,-19,-15.87,2.24,11.92])lantern(x,x< -17?-6.26:-8.33,1)
+for(let x of [-25,-19,-15.87,2.24])lantern(x,x< -17?-6.26:-8.33,1)
+lantern(11.92,-7.237,1)
 group('spires')
 g.offset(7)
-function spire(x,y,z,h,k,witch=false){
+function spire(x,y,z,h,k,witch=false,entry=0){
  let m=witch?'#553c76':'roof',foot=witch?'slate':'stone'
  C(foot,x,y,z+h*.42,k,k*.79,h*.84,24)
- for(let [p,r,H,M] of [[.04,1.16,.57,'slate'],[.13,1.07,.17,'trim'],[.67,.96,.28,'brass'],[.775,1.03,.4,'trim'],[.81,1.16,.32,'slate'],[.89,1.14,.16,'gold'],[1,1.27,.3,'trim']])D(M,x,y,z+p*h,r*k,H,12,15)
+ for(let [p,r,H,M] of [[.04,1.16,.57,'slate'],[.13,1.07,.17,'trim'],[.67,.96,.28,'brass'],[.775,1.03,.4,'trim'],[.81,1.16,.32,'slate'],[.838,1.14,.094,'gold'],[1,1.27,.3,'trim']])D(M,x,y,z+p*h,r*k,H,12,15)
+ if(entry){
+   towerEntry(g,x,y,entry<0?1.025:1.068,entry*1.139*k)
+   for(let i=0;i<6;i++){
+     const a=i*pi/3,at=(m,r,v,w,d,H)=>B(m,x+r*Math.cos(a),y+r*Math.sin(a),z+h*.47+v,d,w,H,i*60)
+     const radius=k*.908
+     at('slateBlock',radius,0,.474,.247,1.163)
+     at('glass',radius+.126,0,.249,.039,.89)
+     at('iron',radius+.153,.094,.297,.041,.053)
+     at('trim',radius+.012,-.554,.567,.387,.097)
+   }
+ }
  D(foot,x,y,z+h*.91,1.1*k,h*.198,24)
  for(let i=0;i<12;i++){
  let a=i*pi/6,xx=x+k*1.07*Math.cos(a),yy=y+k*1.07*Math.sin(a)
  B('dark',xx,yy,z+h*.91,.16,k*.38,h*.131,30*i)
  B(witch?'aqua':'glass',xx,yy,z+h*.91,.183,k*.23,h*.111,30*i)
+ B('bronze',xx+.098*Math.cos(a),yy+.098*Math.sin(a),z+h*.923,.045,k*.267,.045,30*i)
  }
  C(m,x,y,z+h+.48,1.49*k,1.028*k,1.04,24)
  C(m,x,y,z+h+1+k*1.26,1.07*k,.067,2.58*k,24)
@@ -224,9 +268,10 @@ function spire(x,y,z,h,k,witch=false){
  S(witch?'aqua':'gold',x,y,z+h+1.54+k*2.67,.21,.21,.23)
  if(witch)for(let j=0;j<3;j++)R('gold',x,y,z+h+1.57+k*2.67,.62,.042,[j*60,15,0])
 }
-spire(-24.14,7.42,1,9.22,1.973,true)
+spire(-24.14,7.42,1,9.22,1.973,true,1)
 spire(38.11,-4.52,.6,5.45,1.4)
-spire(-15.61,22.13,.86,6.18,1.29)
+// The west landing opens directly onto the quay, away from the buttress.
+spire(-15.61,22.13,.86,6.18,1.29,false,-1)
 g.offset(0)
 for(let t of pm){
  const x=t<0?-30.24:38.14,d=t<0?19.11:14.62,y=-11.48+d/2

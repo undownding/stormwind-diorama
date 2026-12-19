@@ -107,7 +107,9 @@ void main(){
      T=normalize(along-n*dot(along,n));
    }else T=normalize(cross(vec3(0.,1.,0.),n));
    vec3 B=cross(n,T);
-   float across=kind==4&&n.y>.9999?M.z:dot(P,B);
+   // Smooth normals on tapered towers change around the circumference.
+   // Keep mortar courses at a fixed elevation on those walls as well.
+   float across=kind==4&&abs(n.y)<.5?P.y:kind==4&&n.y>.9999?M.z:dot(P,B);
    vec2 st=vec2(dot(P,T),across)/(roof?${period(slate)}:kind==12?${period(block)}:${period(brick)});
    vec4 tile=roof?texture2D(slateNormal,st):kind==12?texture2D(blockNormal,st):texture2D(brickNormal,st);
    vec3 relief=tile.rgb*2.-1.;
@@ -198,12 +200,21 @@ void main(){
  col+=night*albedo*torch*(g*2.26+.15*(1.-ao));
  }
  if(kind==1){
- float warm=smoothstep(.18,.66,M.z)*.86+.14;
- vec2 pane=fract(uv*vec2(5.3,3.8));
- float bars=.47+.53*smoothstep(0.,.094,min(pane.x,pane.y));
- vec3 windowTint=mix(vec3(.028,.056,.09),vec3(.24,.34,.42),warm)*(.65+.43*w)*day;
- col=(windowTint+vec3(1.,.375,.068)*(.022+night*(1.54+warm*3.1))*(.22+.78*warm))*bars;
- }else if(kind==2)col=vec3(1.,.405,.086)*(P.y<0.?1.61:.53+night*3.5);
+ // Only the physical mullions divide the pane. Cooler sky reflections
+ // build up at grazing angles, while lamplight falls off near the reveal.
+ vec2 pane=C.xy;
+ float rim=smoothstep(0.,.12,min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y)));
+ float warm=.14+.86*smoothstep(.07,.94,M.z);
+ vec3 R=reflect(-V,geoNormal);
+ float horizon=smoothstep(-.39,.47,R.y+.37*(pane.y-.5)+.07*(a-.5));
+ vec3 skyGlass=mix(vec3(.022,.043,.072),sky*vec3(.57,.66,.77),horizon);
+ float glint=smoothstep(.81,.99,dot(R,sun));
+ vec3 reflected=skyGlass*(.38+.41*pane.y+.72*fres)+sunTint*(.035+.46*fres)*glint;
+ vec3 room=mix(vec3(1.,.321,.084),vec3(1.,.50,.136),warm);
+ room*=(.02+night*(.41+2.13*warm))*(1.12-.32*pane.y)*(.93+.095*w);
+ col=(reflected+room)*(.69+.31*rim);
+ }else if(kind==21)col=vec3(1.,.433,.109)*(.24+night*3.28)*(.91+.12*w);
+ else if(kind==2)col=vec3(1.,.405,.086)*(P.y<0.?1.61:.53+night*3.5);
  else if(kind==3)col=vec3(.07,.66,1.)*(.36+night*1.48);
  else if(kind==14)col=vec3(3.65,.392,.015)*(1.1+.32*sin(4.*tick+7.*P.z));
  else if(kind>=15&&kind<=18){

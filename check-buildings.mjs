@@ -149,6 +149,9 @@ for(const zone of ['city','trade','oldtown','gate','dwarves','landmarks','harbor
 if(process.argv.includes('--grove'))load('grove')
 for(const key of moves.keys())if(!objects.has(key))throw Error('Unknown building '+key)
 const list=[...objects.values()]
+if(process.argv.includes('--members')){
+  console.log(JSON.stringify(list.map(o=>({name:o.name,zone:o.zone,bounds:o.b,ids:o.parts.map(p=>p.id)}))))
+}else{
 const ux=.428619,uz=.396281,serial=200000
 function raster(part,clip,intervals){
   const {v,idx}=part,lines=new Map()
@@ -239,4 +242,5 @@ else {
   for(const o of buildings)console.log(o.name,fmt(o.bounds),'height',o.height)
   console.log('Quadrature spacing',step,'m. Volumes (total and above Z=1.35) in m³, peak horizontal section in m², one point and part IDs per pair.')
   for(const h of hits)console.log(h.joint?'joint?':h.highPoint?'check':'low',h.names.join('/'),h.volume,h.above1_35,h.maxArea,fmt(h.highPoint||h.position),(h.highIDs||h.parts).join(' '))
+}
 }

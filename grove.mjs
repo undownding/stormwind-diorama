@@ -45,7 +45,7 @@ for(let t of [-1,1]){
  for(let x of [9.41,11.79,13.62])oak(x*t,-27.49,.417,rand()+2.96)
  for(let y of [-19.35,-21.24,-23.47])oak(t*(12.2+rand()*1.01),y,.42,3.43+rand()*1.31)
  g.offset(0)
- if(t<0)oak(-15.67,-9.82,1,2.31+rand()*.23)
+ if(t<0)oak(-15.294,-9.82,1,2.31+rand()*.23)
  g.offset(7)
  for(let y of [2.95,7.04])oak(-8+t*7.64,y,1,2.42+rand()*.53)
  // Smaller specimens occupy the narrow passages flanking the cathedral.

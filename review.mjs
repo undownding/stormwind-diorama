@@ -14,7 +14,8 @@ const tasks = [
   ['check-ground.mjs','--json'],
   ['check-doors.mjs'],
   ['check-harbor.mjs'],
-  ['passages.mjs']
+  ['passages.mjs'],
+  ['check-facades.mjs','--json']
 ]
 const exec = promisify(execFile)
 async function run([script,...args]){
@@ -67,6 +68,31 @@ if(!before||before!==after){
   issue('本次运行期间无法确认合并模型的一致性。请在模型导出完成后重新运行。')
   failed.push('full.glb')
 }
+section(5,'窗户、门扇与玻璃',out=>{
+  const {counts:c,issues,rows,entrances}=JSON.parse(out)
+  const ordinary=entrances.filter(e=>/^(House|WestShop)/.test(e.name))
+  const glass=rows.filter(r=>r.mat==='glass')
+  if(!glass.length||ordinary.length!==16||entrances.length!==42)throw Error('门窗清单不完整')
+  if(issues.length)issue('门窗筛查发现 '+issues.length+' 条需复核的记录。')
+  say('本次检出 '+issues.length+' 条门窗异常记录。按实体分件核对 '+glass.length+' 块使用 '+code('glass')+' 材质的玻璃，另查彩色、暗色和发光嵌片。材质数量已包含在下表中。')
+  table(['类别','数量','检查范围'],[
+    ['矩形窗',c.rect,'四边框料、遮挡和重复位置，包括塔楼、车站天窗和工坊侧窗'],
+    ['圆窗',c.round,'商铺山墙与灯塔的圆窗'],
+    ['尖拱窗',c.lancet,'教堂和要塞，含暗窗与屋顶通风窗'],
+    ['玫瑰窗花瓣',c.rose,'每扇 12 片，按单片检查'],
+    ['门扇与检修门',entrances.length,'共 '+c.door+' 个门板构件，包括城门值房、地标正门和炉后清灰门'],
+    ['工坊门楣亮窗',c.transom,'每座工坊一处'],
+    ['船舷舷窗',c.porthole,'4 艘帆船的暗色舷窗与外圈'],
+    ['箭孔与炉体通风口',c.slit+c.vent,c.slit+' 个箭孔和 '+c.vent+' 片炉体亮口'],
+    ['灯罩与灯室',c.lantern+c.beacon,'路灯、壁灯和灯塔灯室']
+  ])
+  say('西街商铺和临水住宅共 '+ordinary.length+' 栋。逐栋按窗面法向分组，检查四面是否各有 4 扇窗，另测每扇窗的横竖窗棂。入口通行检查另列，车站采用开放拱券。')
+  say('按实际导出网格沿窗面法线作 13 × 15 点采样。只计落在构件轮廓内的点，近表面 0.115 米内的遮挡包括窗棂和五金。外露比例低于 45% 时列出。矩形窗每边另取 3 点，圆窗和尖拱窗检查四个方向。灯罩沿中段检查 16 个方向，少于 6 个外露时列出。重复检查比较中心和包围盒尺寸，精确到 0.0001 米。')
+  say('检查依据构件类型、材质、尺寸和分组，结果只反映局部外露情况。远处遮挡、室内空间、玻璃透射以及门扇开合不在测试范围内。')
+  const reasons={count:'数量变化',doorCount:'门板数量变化',facades:'立面缺窗',mullion:'窗棂缺失',covered:'遮挡',frame:'框料缺失',duplicate:'疑似重件'}
+  table(['节点或分组','问题','坐标','关联构件或数量'],issues.map(r=>[code(r.name),reasons[r.reason],r.at?xy(r.at):'—',
+    r.other||r.blocker||(r.expected!=null?r.actual+' / '+r.expected:'—')]))
+})
 section(0,'建筑与植被的交叠',out=>{
   const {buildings,hits,step}=JSON.parse(out)
   const green=buildings.filter(o=>o.zone==='grove').length
@@ -150,6 +176,7 @@ section(2,'门外、桥面与码头连通性',out=>{
     return [type,pts.length,...[0,1,2].map(i=>pts.filter(p=>p.states[i]==='open').length)]
   }))
   const doors=points.filter(p=>p.type==='门外'),bad=points.filter(p=>p.states.some(s=>s!=='open')||(p.type==='门外'&&p.d<.48))
+  if(doors.length!==39)throw Error('地面入口清单不完整')
   say('门外直线探测最长 3 米，最短记录为 '+Math.min(...doors.map(p=>p.d))+' 米。低于 0.48 米或任一半径未连通的点单列。检查仅覆盖脚本识别或指定的入口附近，未模拟开门、进入室内或实际人物行走。')
   if(bad.length)issue(bad.length+' 处检查点的连通性或门外直行距离需核对。')
   const label={open:'连通',blocked:'受阻',isolated:'孤立'}
@@ -172,7 +199,7 @@ const title=[
   ...(problems.length?problems.map(p=>'- '+p):['本轮未检出需要优先核对的异常。仍有可能存在采样遗漏，请结合下表的接触分类和检查范围判断。']),''
 ]
 say('## 数据来源与复现方式',
-  '在项目目录运行 '+code('node review.mjs')+' 可重算本报告。建筑与植被使用分区 GLB 和 .pipe，港口使用 city.glb 与 harbor.glb，其余三项使用 assets/full.glb。检查不重新构建模型，也不验证各分区与合并文件是否来自同一批导出。更新模型后应先完成相应导出。',
+  '在项目目录运行 '+code('node review.mjs')+' 可重算本报告。建筑与植被使用分区 GLB 和 .pipe，港口使用 city.glb 与 harbor.glb，门窗对照分区数据与合并模型，其余三项使用 assets/full.glb。检查不重新构建模型，更新模型后应先完成相应导出。',
   '本次合并模型的 SHA-256 为 '+code(after||'无法读取')+'。',
   '检查范围限于上述几何数据与采样条件。未逐帧检验列车、鱼群和机械运动，也未评价日夜光照、材质、阴影、镜头遮挡、运行性能或外观相似度。',
   '~~~sh',...tasks.map(args=>'node '+args.join(' ')),'~~~')

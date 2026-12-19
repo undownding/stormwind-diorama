@@ -92,7 +92,8 @@ export function gate(g){
       b(2.325,8.98,.079,.09,.96,black)
       b(2.32,9.54,.56,.083,.068,black)
       for(const e of [-1,1]) b(2.296,8.93,.094,.173,.975,light,e*.317)
-      {
+      // No loopholes where the lower storey is bonded into the curtains.
+      if(!(x<0?[1,2,4]:[2,6,7]).includes(i)){
         b(2.111,5.4,.26,.06,1.42,'dark')
         b(2.144,5.51,.11,.04,1.24,'glass')
         b(2.12,5.25,.59,.34,.14,light)
@@ -134,7 +135,8 @@ export function gate(g){
         for(let j=0;j<6;j++) B(...xyz(u,-1.4,1.72+j*.47),.865,.128,.456,masonry(i,j),a,.027)
         b(u,-1.18,2.36,1.024,.828,.13,light)
         b(u,-1.17,4.34,.937,.724,.112,light)
-      }else if(i%2===0){
+      }else if(i===5||(i%2===0&&i>2)){
+        // The two bays nearest the gate are inside the royal tower.
         b(u,-1.118,3.09,.18,.05,1.1,'dark')
         b(u,-1.157,3.01,.49,.21,.11,light)
         b(u,-1.146,4.17,.41,.18,.12,light)

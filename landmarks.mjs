@@ -78,6 +78,7 @@ export function landmarks(g) {
         B('iron',d*w*.31,-.552,h*f,w*.36,.065,.092)
         for(const k of [.15,.34,.438])orb('brass',d*w*k,-.592,h*f,.037)
       }
+      B('bronze',d*.16,-.552,h*.29+.069,.072,.081,.076,0,.013)
       wheel('brass',d*.16,-.58,h*.29,.073,.026,10)
       for(const u of [.63,.724]) {
         const l=h-.79*w
@@ -158,7 +159,7 @@ export function landmarks(g) {
         B('slate',0,-.12,.423,.961,.746,.846)
         B('trim',0,-.094,.913,1.039,.889,.188,0,.033)
         B('trim',0,-.073,4.264,.914,.741,.192)
-        window(0,-.341,1.312,.456,2.467,'navy',2)
+        window(0,-.341,1.312,.456,2.467,'dark',2)
         F('roof',0,-.072,4.649,.567,.083,.639,4,45)
         orb('gold',0,-.059,5.036,.104)
       })
@@ -176,8 +177,11 @@ export function landmarks(g) {
           pinnacle(i*1.24,j*1.3,10,.565)
         }
         eachFace(4,1.435,idx=>at(0,idx%2?.095:0,0,0,()=>{
+          // One side is entirely inside the nave. The aisle meets the rear
+          // of the tower below the clerestory.
+          if(idx===(d<0?1:3))return
           window(0,0,5.38,.933,2.3,'glass',2)
-          window(0,0,1.55,.734,2.24,'glass',2)
+          if(idx!==2)window(0,0,1.55,.734,2.24,'glass',2)
           for(const u of both){
             window(u*.4,0,8.68,.452,1,'dark',1)
             C('trim',u*.801,-.084,6.431,.08,3.323,8)
@@ -277,7 +281,10 @@ export function landmarks(g) {
       F('gold',0,0,23.491,.143,.018,.915,8)
     })
   }
-  function keepTower(x,y,base,r,h,spire,flag=false) {
+  // Exposed bays start at the south face and run round the eastern half.
+  // Mirror the layout for the west wing. Engaged towers have less wall
+  // exposed at the lower level, particularly where the galleries meet.
+  function keepTower(x,y,base,r,h,spire,{upper,lower=upper,flag=false}={}) {
     at(x,y,base,0,()=>{
       const n=r>1.75?16:12, a=180/n
       C('stone',0,0,.5*h,r,h,n,a)
@@ -290,10 +297,12 @@ export function landmarks(g) {
         B('trim',0,0,h-.23*r,.141*r,.197*r,.28*r)
       })
       eachFace(n/2,r*cos(a),i=>{
+        const bay=x<0?(n/2-i)%(n/2):i
+        if(upper&&!upper.includes(bay))return
         if(h<r*2) window(0,0,h*.419,r*.299,h*.335,'lamp',0)
         else {
-          window(0,0,h*.567,r*.325,r*.826,(i%3===1)?'dark':'glass',r>1.53?2:0)
-          window(0,0,h*.301,r*.223,r*.626,'dark',0)
+          window(0,0,h*.567,r*.325,r*.826,(bay%3===1)?'dark':'glass',r>1.53?2:0)
+          if(!lower||lower.includes(bay))window(0,0,h*.301,r*.223,r*.626,'dark',0)
         }
       })
       if(spire===0) {
@@ -334,7 +343,7 @@ export function landmarks(g) {
       B('trim',d*10.607,.22,6.338,1.174,11.24,.297)
       for(let i=-3;i<=3;i++) B('trim',d*10.607,.622+i,6.789,.958,.601,.67)
       at(d*10.9,.49,0,d*90,()=>{
-        for(let i=-2;i<=2;i++)window(i*1.342,-.166,3.354,.487,1.769,'dark',0)
+        for(let i=-1;i<=1;i++)window(i*1.342,-.166,3.354,.487,1.769,'dark',0)
         for(const z of [1.252,2.865,5.796])B('trim',0,-.202,z,5.467,.325,.164,0,.028)
         for(const i of [-1.5,-.5,.5,1.5]){
           B('stone',i*1.342,-.219,3.407,.326,.329,4.667,0,.036)
@@ -345,14 +354,16 @@ export function landmarks(g) {
           for(const i of both) window(i*1.133,0,.362,.588,1.139,'dark',1)
         })
       })
-      keepTower(d*11.2,5.504,0,2.306,9.902,0)
-      keepTower(d*6.609,4.899,0,2.677,13.233,6.307)
-      keepTower(d*10.682,-4.096,0,2.416,8.814,5.027)
+      keepTower(d*11.2,5.504,0,2.306,9.902,0,{upper:[0,1,2,3,4,5]})
+      keepTower(d*6.609,4.899,0,2.677,13.233,6.307,{upper:[3,4,5],lower:[4]})
+      keepTower(d*10.682,-4.096,0,2.416,8.814,5.027,{upper:[0,1,2,3,6,7],lower:[0,1,2,3,6]})
       // Gabled gallery across each wing.
       at(d*5.898,.12,7.54,90,()=>gable(0,0,0,7.75,7.96,3.723))
-      for(const i of [4.32,5.584,6.848,8.112]) {
+      // Turn the rear lights outwards and space them in the clear central span.
+      for(const i of [.649,1.947,3.245,4.543])
+        at(d*i,6.946,4.635,180,()=>window(0,0,0,.746,2.307,'glass',1))
+      for(const i of [4.32,5.46,6.60,7.74]) {
         window(d*i,-3.446,4.699,.746,2.307,'glass',2)
-        window(d*i,6.946,4.635,.746,2.307,'glass',1)
         at(d*i,-2.677,8.069,0,()=>{
           B('stone',0,0,.534,.965,.843,1.134)
           gable(0,0,1.042,1.174,1.257,.753)
@@ -366,7 +377,7 @@ export function landmarks(g) {
       for(let i=0;i<5;i++) {
         B('ashlar',d*(5.31+i*.943),-5.682,4.99,.567,.868,.706)
         B('trim',d*(5.31+i*.943),-5.682,5.331,.661,.956,.128)
-        window(d*(5.31+i*.943),-6.067,2.376,.366,1.182,'dark',0)
+        if(i>0)window(d*(5.31+i*.943),-6.067,2.376,.366,1.182,'dark',0)
         B('trim',d*(5.31+i*.943),-6.103,4.161,.337,.406,.609,0,.061)
       }
     }
@@ -377,7 +388,10 @@ export function landmarks(g) {
       eachFace(4,3.916,i=>{
         for(const j of [-2,-1,0,1,2]) {
           window(j*1.111,0,14.022,.695,2.415,j%2?'glass':'lamp',2)
-          if(i!==0||Math.abs(j)>1)window(j*1.111,0,10.902,.519,1.612,'glass',1)
+          // The entry gable covers the south row. Rear turrets abut the
+          // last bay on the east and west walls of the square tower.
+          if(i!==0&&!(i===1&&j===2)&&!(i===3&&j===-2))
+            window(j*1.111,0,10.902,.519,1.612,'glass',1)
         }
         for(let j=-5;j<=5;j++)B('trim',j*.572,-.148,17.425,.25,.315,.478)
         for(const j of [-1.5,-.5,.5,1.5]){
@@ -399,9 +413,9 @@ export function landmarks(g) {
       F('roof',0,0,19.8,5.382,2.52,2.856,4,45)
       for(const d of both) for(const e of both){
         bar('brass',[d*3.822,e*3.822,18.394],[d*1.792,e*1.792,21.229],.08)
-        keepTower(d*3.574,e*3.574,9.24,.953,8.178,2.831)
+        keepTower(d*3.574,e*3.574,9.24,.953,8.178,2.831,{upper:e>0?[3,4]:[0,1,2,5]})
       }
-      keepTower(0,0,20.154,1.934,3.053,3.958,true)
+      keepTower(0,0,20.154,1.934,3.053,3.958,{flag:true})
     })
     // Great stairs, entrance hall and paired towers.
     for(let i=0;i<9;i++) B('trim',0,-8.825+i*.263,.071*(i+1),7.329-.203*i,.272,.142*(i+1))
@@ -409,7 +423,7 @@ export function landmarks(g) {
     B('trim',0,-3.716,10.581,7.79,5.894,.35)
     gable(0,-3.726,10.679,7.874,5.942,3.19)
     for(const d of both) {
-      keepTower(d*4.111,-5.691,0,1.577,9.698,4.337)
+      keepTower(d*4.111,-5.691,0,1.577,9.698,4.337,{upper:[0,1,2,3]})
       window(d*2.14,-6.585,7.323,.819,2.427,'glass',2)
       B('trim',d*2.497,-6.586,3.674,.438,.587,6.973)
       pinnacle(d*2.497,-6.586,6.911,.678)

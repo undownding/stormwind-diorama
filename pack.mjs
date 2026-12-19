@@ -8,7 +8,27 @@ let js=execFileSync(bin,['app.mjs','--bundle','--minify','--legal-comments=none'
 if(preview){
   mkdirSync('scratch',{recursive:true})
   // Expose a fixed-time renderer only in the local preview build.
-  const source=read('app.mjs','utf8').replace('orbit.minDistance=heroes||bridge?1.55:6','orbit.minDistance=i===26?.75:heroes||bridge?1.55:6').replace('renderer.setAnimationLoop(paint)',`
+  const source=read('app.mjs','utf8')
+  .replace('let shapes=unpack(model)',`
+    const ranges=new Map()
+    let shapes=unpack(model,(id,zone,start,n)=>ranges.set(id,{zone,start,n}))
+    // Select by original node IDs after batching. Keep the original vertex
+    // and ambient occlusion buffers, including transforms for moving parts.
+    window.isolate=ids=>{
+      const selected={}
+      if(ids)for(const id of ids){
+        const {zone,start,n}=ranges.get(id)
+        const out=selected[zone]??=[]
+        for(let i=start;i<start+n;i++)out.push(shapes[zone].I[i])
+      }
+      for(const [zone,mesh] of Object.entries(models)){
+        const indices=ids?(selected[zone]||[]):shapes[zone].I
+        mesh.geometry.setIndex(new T.BufferAttribute(new Uint32Array(indices),1))
+      }
+      works.glow.layers.set(ids?1:0)
+    }
+  `)
+  .replace('orbit.minDistance=heroes||bridge?1.55:6','orbit.minDistance=i===26?.75:heroes||bridge?1.55:6').replace('renderer.setAnimationLoop(paint)',`
     running=false
     window.renderPose=(i,t,h)=>{
       if(Array.isArray(i)){presets[26]=i;shot(26,true)}else shot(i,true)
