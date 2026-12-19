@@ -1,8 +1,9 @@
 import {towerEntry} from './tower-entry.mjs'
 import {stationX} from './tram.mjs'
+import {cathedralFountain} from './fountains.mjs'
 
 export function city(g){
-const {box:B,cone:C,cyl:D,ball:S,poly:P,beam:L,ring:R,group}=g
+const {box:B,cone:C,cyl:D,ball:S,poly:P,ring:R,group}=g
 // Start at the first surviving course of masonry, keeping the city layout stable.
 let seed=3201629552
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -120,22 +121,15 @@ bridge(-.36,25.5,0,2.79,3.65);bridge(8.208,25.44,0,2.91,3.53)
 g.offset(0)
 g.offset(7)
 group('piazza')
-// Concentric limestone bands, fountain, jets and clipped borders.
+// Concentric limestone bands, fountain and clipped borders.
 for(let j=0;j<18;j++)for(let i=0;i<19;i++){
  const x=-8+(i-9)*.79,y=-2.566+j*.601
  if(j<5&&(i<3||i>14))continue
  B((i===0||i===18||j===0||j===17)?'trim':(i+j)%3===1?'ashlar':'flagstone',x,y,1.029,.779,.591,.064,0,.009)
 }
-for(let [m,r,h,z] of [['stone',3.21,.078,1.09],['slate',2.86,.055,1.154],['trim',2.61,.048,1.2],['paving',2.43,.06,1.247],['stone',1.942,.27,1.395],['#357583',1.76,.08,1.61],['trim',.63,.34,1.796],['gold',.49,.106,2.006],['stone',.306,.91,2.484],['trim',.96,.106,2.99],['gold',.31,.22,3.157]])D(m,-8,2.29,z,r,h,48)
-R('trim',-8,2.29,1.61,1.818,.137,0,64)
-R('trim',-8,2.29,3.109,.92,.119,0,48)
-C('stone',-8,2.29,2.85,.334,.956,.242,32)
-S('gold',-8,2.29,3.52,.268,.268,.327,20)
-for(let i=0;i<12;i++){
- let a=i*pi/6
- let pt=t=>[-8+(.89+.67*t)*Math.cos(a),2.29+(.89+.67*t)*Math.sin(a),3.15+.24*t-1.75*t*t]
- for(let j=0;j<9;j++)L('#92cddd',pt(j/9),pt((j+1)/9),.032,7)
-}
+for(let [m,r,h,z] of [['stone',3.21,.078,1.09],['slate',2.86,.055,1.154],['trim',2.61,.048,1.2],['paving',2.43,.06,1.247]])D(m,-8,2.29,z,r,h,48)
+cathedralFountain(g,-8,2.29)
+group('piazza')
 for(let t of pm){
  for(let u of [-1.66,6.87])lantern(-8+5.2*t,u,1.1)
  for(let y of [1.77,5.59]){

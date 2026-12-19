@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 export function animateGLB(doc,append,dataFor){
  assert.equal(forgeDuration,fishDuration)
  assert.equal(2*forgeDuration,flightDuration)
- const clip={name:'City flags, foundry, harbour, aquarium and gryphons',channels:[],samplers:[]}
+ const clip={name:'City flags, fountains, foundry, harbour, aquarium and gryphons',channels:[],samplers:[]}
  doc.animations=[clip]
  const fps=40,frames=2*forgeDuration*fps+1
  function accessor(data,dim,target,bounds=false){
@@ -90,7 +90,7 @@ export function animateGLB(doc,append,dataFor){
    else doc.meshes[node.mesh]=mesh
    channel(i,'weights',t=>weights(id,t),id.startsWith('canvas')?'sails':id)
  }
- assert.equal(surfaceIds.size,12)
+ assert.equal(surfaceIds.size,13)
  exportGryphons(doc,clip,frames,fps,accessor,addSampler)
  for(const mat of doc.materials)if(mat.name==='hexff5716')mat.emissiveFactor=[1,.2,.017]
  console.log('Animation',clip.channels.length,'tracks,',frames,'samples,',surfaceIds.size,'deforming surfaces')

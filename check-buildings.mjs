@@ -80,9 +80,9 @@ function load(zone){
         name=active||'KeepBase'
         // Abutments are built after the bridge runs, not always in deck order.
         if(box&&(h===1.27||h===.132)&&a>2&&line.includes('move(0,'))name='Bridge2'
-      }else if(key==='piazza')name='Plaza'
+      }else if(key==='piazza'||key.startsWith('fountain'))name='Plaza'
     }else if(zone==='trade'){
-      name=key
+      name=key.startsWith('fountain')?'Court':key
     }else if(zone==='landmarks'){
       name=key
     }else if(zone==='gate'){
