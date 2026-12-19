@@ -6,6 +6,8 @@ assert.equal(data.length,end+8+doc.buffers[0].byteLength)
 const parts={},sculptures={},mapped=doc.textures.map(()=>0)
 assert.deepEqual(doc.images.map(i=>i.name),['brick normal','slate normal','block normal','Stormwind lion'])
 const lions={gate:0,landmarks:0}
+const fountains={city:{basin:0,cascade:0,spray:0},trade:{basin:0,cascade:0,spray:0}}
+const flowing=new Set()
 function attribute(id,width){
  const ac=doc.accessors[id],view=doc.bufferViews[ac.bufferView]
  return new Float32Array(data.buffer,data.byteOffset+end+8+(view.byteOffset||0)+(ac.byteOffset||0),ac.count*width)
@@ -46,6 +48,16 @@ for(const node of doc.nodes)if(node.mesh!==undefined){
  parts[k]=(parts[k]||0)+1
  if(k==='gate'&&['Hammer','Marshal','Ranger','Sage','Sentinel'].includes(group))sculptures[group]=(sculptures[group]||0)+count
  const {name,normalTexture:normal}=doc.materials[pr.material]
+ if(group.startsWith('fountain')&&name in fountains[k]){
+   fountains[k][name]++
+   if(name!=='basin'){
+     const mat=doc.materials[pr.material]
+     assert.equal(mat.alphaMode,'BLEND')
+     const alpha=mat.pbrMetallicRoughness.baseColorFactor[3]
+     assert.ok(alpha>0&&alpha<1)
+     flowing.add(node.name)
+   }
+ }
  if(name==='lionCloth'){
    const {index}=doc.materials[pr.material].pbrMetallicRoughness.baseColorTexture
    const {source,sampler}=doc.textures[index]
@@ -80,10 +92,11 @@ for(let image of doc.images){
 assert.equal(Object.keys(sculptures).length,5)
 assert.equal(Object.keys(parts).length,9)
 assert.deepEqual(lions,{gate:6,landmarks:1})
+assert.deepEqual(fountains,{city:{basin:7,cascade:16,spray:8},trade:{basin:4,cascade:12,spray:12}})
 assert.deepEqual(decks.sort(),[-1,1])
 assert.ok(mapped.every(x=>x>0))
 const [clip]=doc.animations
-assert.equal(clip.channels.length,125)
+assert.equal(clip.channels.length,125+flowing.size)
 const paths={}
 for(const {target,sampler} of clip.channels){
  const s=clip.samplers[sampler],time=doc.accessors[s.input],out=doc.accessors[s.output]
@@ -98,6 +111,10 @@ for(const {target,sampler} of clip.channels){
    const primitive=doc.meshes[parent.mesh].primitives[0]
    assert.equal(primitive.targets.length,4)
    for(const t of primitive.targets)assert.equal(doc.accessors[t.POSITION].count,doc.accessors[primitive.attributes.POSITION].count)
+   if(flowing.delete(parent.name))for(const t of primitive.targets){
+     const delta=attribute(t.POSITION,3)
+     assert.ok(delta.every(Number.isFinite)&&delta.some(v=>Math.abs(v)>1e-5),parent.name)
+   }
  }else assert.ok(parent.children.length)
  const last=values.length-width
  let excursion=0
@@ -110,5 +127,6 @@ for(const {target,sampler} of clip.channels){
  for(let j=0;j<width;j++)assert.ok(Math.abs(values[j]-sign*values[last+j])<1e-4,parent.name)
  paths[target.path]=(paths[target.path]||0)+1
 }
+assert.equal(flowing.size,0,'Every waterfall and jet needs a motion track')
 console.log('Validated animation channels and loop endpoints',paths)
 console.log({n,triangles,parts,sculptures,statueTriangles:Object.values(sculptures).reduce((a,b)=>a+b),mapped})

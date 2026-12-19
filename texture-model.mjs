@@ -38,6 +38,13 @@ const lion=gltf.textures.push({sampler,source})-1
 for(let m of gltf.materials){
  const map=mapForMaterial.get(m.name)
  if(map)m.normalTexture={index:normalMaps.indexOf(map),scale:map.scale}
+ if(['basin','cascade','spray'].includes(m.name)){
+   m.pbrMetallicRoughness.roughnessFactor=.21
+   if(m.name!=='basin'){
+     m.alphaMode='BLEND'
+     m.pbrMetallicRoughness.baseColorFactor[3]=m.name==='cascade'?.61:.81
+   }
+ }
  if(m.name==='lionCloth'){
    m.pbrMetallicRoughness.baseColorFactor=[1,1,1,1]
    m.pbrMetallicRoughness.baseColorTexture={index:lion}

@@ -5,15 +5,16 @@ import {flagFor,flagWeights,flagDeltas} from './flags.mjs'
 const boats=[[-27.66,18.83,-.022,1.27],[-25.42,26.11,.023,1.08],[-30.22,35.46,-.212,1.84],[-21.15,39.78,.051,1.23]]
 const pi=Math.PI,{sin,cos}=Math,clamp=v=>Math.max(0,Math.min(1,v))
 export function surfaceFor(name){
+ if(/^(city|trade)_fountainFlow/.test(name))return 'cascade'
  if(name.startsWith('dwarves_bath_'))return 'bath'
  if(name.startsWith('dwarves_pour_'))return 'pour'
  if(name.startsWith('harbor_canvas'))return name.split('_')[1]
  return flagFor(name)
 }
-export const isSurface=id=>id==='bath'||id==='pour'||id.startsWith('canvas')||id.startsWith('flag')
+export const isSurface=id=>id==='bath'||id==='pour'||id==='cascade'||id.startsWith('canvas')||id.startsWith('flag')
 export function weights(id,t){
  if(id.startsWith('flag'))return flagWeights(id,t)
- const [p,q]=id==='pour'?[42,73]:id==='bath'?[25,47]:[5,13]
+ const [p,q]=id==='pour'?[42,73]:id==='bath'?[25,47]:id==='cascade'?[37,59]:[5,13]
  const a=t*pi/(id==='pour'||id==='bath'?24:12)
  return [cos(a*p),sin(a*p),cos(a*q),sin(a*q)]
 }
@@ -23,7 +24,12 @@ export function displacements(id,points){
  for(let i=0;i<points.length;i+=3){
    const x=points[i],y=points[i+1],z=points[i+2]
    let a,b,p,q,dx=0,dy=1,dz=0
-   if(id==='bath'){
+   if(id==='cascade'){
+     // Downward travelling ripples. Keep the excursions smaller than the
+     // overlap at each stone lip, nozzle and waterline.
+     p=-13*y+3*x-2*z;q=-21*y-4*x+5*z
+     a=.007;b=.004;dx=cos(4*x+z);dz=sin(4*x+z);dy=.43
+   }else if(id==='bath'){
      const u=x+5.1,v=z+39.4,r=Math.hypot(u*.84,v)
      const edge=clamp((1.793-Math.abs(u))*4)*clamp((1.126-Math.abs(v))*5)
      a=edge*(.003+.022*Math.exp(-r*1.7))

@@ -1,3 +1,5 @@
+import {tradeFountain} from './fountains.mjs'
+
 // Counting house and auction hall frame a compact, off-axis square.
 export function trade(g){
  const {box:B,cyl:D,cone:C,ring:R,ball:S,beam:L,poly:P,group}=g
@@ -178,16 +180,8 @@ export function trade(g){
    for(let i=-1;i<=1;i++)
      B(i===0?'flagstone':'ashlar',1.308-.885*f+i*pitch,-13.18+j*.743,1.034,pitch-.018,.728,.069)
  }
- const x=-5.392,y=-5.632
- for(let [m,z,r,h] of [['slate',1.122,1.633,.1],['trim',1.181,1.479,.093],['stone',1.236,1.331,.12],['slate',1.395,1.159,.291],['#468c98',1.542,1.072,.06],['trim',1.926,.232,.83],['brass',2.086,.294,.181],['trim',2.395,.643,.123],['#51a8af',2.465,.563,.05],['stone',2.726,.142,.53],['gold',3.012,.181,.131]])D(m,x,y,z,r,h,36)
- R('trim',x,y,1.554,1.114,.114,0,40)
- R('trim',x,y,2.469,.585,.071,0,36)
- C('stone',x,y,2.25,.216,.617,.284,32)
- S('gold',x,y,3.212,.171,.171,.203,20)
- for(let j=0;j<8;j++){
-  let a=pi*j/4,p=t=>[x+(.55+.371*t)*Math.cos(a),y+(.55+.371*t)*Math.sin(a),2.503+.216*t-1.154*t*t]
-  for(let k=0;k<6;k++)L('#80c0d7',p(k/6),p((k+1)/6),.027,8)
- }
+ tradeFountain(g,-5.392,-5.632)
+ group('Court')
  for(let [u,v] of [[-3.83,-4.237],[-12.746,-4.994],[2.872,-4.24],[11.873,-3.898],[-15.42,-6.984]]){
   D('iron',u,v,2.097,.062,2.144,10)
   C('iron',u,v,1.333,.18,.092,.636,12)

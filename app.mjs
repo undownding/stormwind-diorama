@@ -64,6 +64,11 @@ async function load(){
  }
  let mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,defines:{[fishRig[zone]?'STATION':zone==='sea'?'WATER':zone==='returnTrain'?'TRAIN':zone==='station'||zone==='train'?zone.toUpperCase():'WORLD']:1}})
  if(zone==='sculpture')mat.side=T.DoubleSide
+ if(zone==='cascade'){
+   mat.defines.CASCADE=1
+   mat.transparent=true
+   mat.depthWrite=false
+ }
  if(mat.defines.TRAIN)mat.transparent=true
  let mesh=models[zone]=new T.Mesh(geom,mat)
  if(!fishRig[zone])scene.add(mesh)
@@ -164,13 +169,13 @@ function lighting(){
  .addScaledVector(vec(2.52,.95,.36).lerp(vec(1.81,1.57,1.24),smooth(alt,.05,.68)),smooth(alt,-.045,.19))
  shadowCam.position.copy(sun).multiplyScalar(90);shadowCam.lookAt(0,0,0);shadowCam.updateMatrixWorld()
  uniforms.shadowVP.value.multiplyMatrices(shadowCam.projectionMatrix,shadowCam.matrixWorldInverse)
- models.returnTrain.visible=models.train.visible=models.station.visible=models.sea.visible=false
+ models.returnTrain.visible=models.train.visible=models.station.visible=models.sea.visible=models.cascade.visible=false
  shoal.visible=works.glow.visible=false
  scene.overrideMaterial=mask
  renderer.setRenderTarget(lightMap);renderer.render(scene,shadowCam)
  scene.overrideMaterial=null
  shoal.visible=works.glow.visible=true
- models.returnTrain.visible=models.train.visible=models.station.visible=models.sea.visible=true
+ models.returnTrain.visible=models.train.visible=models.station.visible=models.sea.visible=models.cascade.visible=true
  $('#time').textContent=[Math.floor(hh),Math.floor((hh%1)*60+.000001)].map(v=>('0'+v).slice(-2)).join(':')
  $('#phase').textContent=hh<5?'深夜':hh<7.4?'拂晓':hh<11?'清晨':hh<15?'正午':hh<17.5?'午后':hh<19?'黄昏':'夜晚'
  $('#clock').value=hh

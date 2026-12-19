@@ -77,6 +77,58 @@ float pool(vec3 pos,float radius){
  vec3 d=(pos-P)/radius;
  return 1./(1.+dot(d,d)*4.);
 }
+// The eight facets fold into one sector. Distances are measured to the
+// incoming sheets on the straight and diagonal sides, or to a single jet.
+float landing(vec2 p,float radius){
+ if(radius<0.)return 10.;
+ return length(vec2(p.x-radius,max(0.,abs(p.y)-.12*radius)));
+}
+vec3 basinWater(vec3 V,float sh){
+ vec2 p=C.xy,side=vec2(max(abs(p.x),abs(p.y)),min(abs(p.x),abs(p.y)));
+ vec2 diagonal=vec2(side.x+side.y,side.x-side.y)*.707107;
+ float r=min(landing(side,M.x),landing(diagonal,M.z));
+ if(C.z>0.)r=min(r,length(diagonal-vec2(C.z,0.)));
+ float phase=worksTime*.261799388;
+ vec2 drift=vec2(cos(phase*3.),sin(phase*4.));
+ float swell=noise2(5.*p+drift*.62+P.y);
+ float detail=noise2(16.*p+1.8*swell-drift);
+ float caustic=pow(1.-abs(detail-noise2(p*12.+swell+drift)),9.);
+ vec2 warp=vec2(swell,detail)-.5;
+ float rings=sin(r*57.-phase*39.+swell*2.4);
+ float wake=exp(-r*6.);
+ float foam=(1.-smoothstep(.01,.094,r))*(.12+.55*detail);
+ float ripple=wake*(.5+.5*rings);
+ vec3 n=normalize(vec3(warp.x*.48,1.,warp.y*.4)+.13*ripple*vec3(1.,0.,-1.));
+ float fres=pow(1.-max(0.,dot(n,V)),3.);
+ float light=.36+.49*day+.36*sh;
+ vec3 body=mix(vec3(.009,.032,.086),vec3(.04,.217,.48),.64*swell+.36*detail);
+ vec3 water=mix(body,sky,.058+.38*fres)*light;
+ water+=vec3(.38,.68,1.)*light*(foam+.153*ripple+.069*caustic+.09*smoothstep(.68,.94,detail));
+ water+=sunTint*sh*pow(max(0.,dot(n,normalize(V+sun))),138.)*.8;
+ return water;
+}
+#ifdef CASCADE
+vec4 fallingWater(bool jet){
+ // Rest coordinates across the lip, down from the crest and along the throw.
+ // Compress the travel time towards the bottom as the water accelerates.
+ float depth=C.y/M.x,cycle=worksTime/48.;
+ float path=jet?C.y*clamp(C.z*17.,-1.,1.)+1.5*C.z:C.y*(1.-.26*depth)+C.z;
+ float u=C.x+rest.y+C.y+dot(rest.xz,vec2(.042,.061));
+ float fold=river(vec2(u*12.,path*4.7-144.*cycle),144.);
+ float lane=u+.029*(fold-.5);
+ float strand=river(vec2(lane*73.,path*10.1-339.*cycle),339.);
+ float mist=river(vec2(lane*106.,path*20.-652.*cycle),652.);
+ float froth=smoothstep(.81,1.,depth)+.54*(1.-smoothstep(.0,.12,depth));
+ float glint=smoothstep(.32,.94,.24*fold+.44*strand+.32*mist+.085*froth);
+ vec3 col=mix(vec3(.02,.087,.26),vec3(.29,.68,1.),glint);
+ col+=vec3(.35,.49,.55)*smoothstep(.72,.96,mist)*glint;
+ if(jet)col+=vec3(.08,.18,.21);
+ col*=.43+.47*day+.19*visibility(vec3(0.,1.,0.));
+ float edge=jet?1.:1.-.56*smoothstep(.71,1.02,abs(C.x)/(M.z*(1.-.17*depth)));
+ float alpha=.19+.19*fold+.36*glint+(jet?.10:0.);
+ return vec4(col,alpha*edge);
+}
+#endif
 void main(){
  #ifdef TRAIN
  // Lose the last traces of the silhouette inside the outer portal, even end-on.
@@ -87,6 +139,14 @@ void main(){
  vec3 n=normalize(N),V=normalize(cameraPosition-P);
  float d=length(cameraPosition-P);
  int kind=int(M.y+.5);
+ #ifdef CASCADE
+ gl_FragColor=fallingWater(kind==26);
+ return;
+ #endif
+ if(kind==23){
+   gl_FragColor=vec4(basinWater(V,visibility(n)),1.);
+   return;
+ }
  float spec=kind==4?0.:M.x;
  vec3 albedo=kind==4?C:C*(.90+.2*M.z);
  if(kind==22)albedo=texture2D(lionPrint,C.xy).rgb;
@@ -95,6 +155,16 @@ void main(){
  float a=noise2(uv*2.7),b=noise2(uv*12.),c=hash(floor(uv*41.)),w=noise2(uv*.84);
  float tex=.54+.23*a+.27*b+.17*c+.19*w+.12*noise2(uv*.29);
  float rough=.7;
+ if(kind==24){
+   // Low relief on the recessed stone course, without extruding each ring.
+   float along=dot(C.xy,normalize(vec2(-n.z,n.x)+vec2(.00001)));
+   vec2 tile=vec2(along/M.z,(C.z-.44)*1.24);
+   float ring=length(vec2(fract(tile.x+.5)-.5,tile.y));
+   float carving=1.-smoothstep(.024,.128,abs(ring-.34));
+   float edge=1.-smoothstep(.03,.15,abs(abs(tile.y)-.42));
+   float relief=mix(.84,.5+.55*carving+.42*edge,1.-smoothstep(.19,.64,fwidth(tile.x)));
+   albedo=vec3(.15,.16,.19)*relief;
+ }
  if(kind==19||kind==22){
    vec3 face=normalize(cross(dFdx(P),dFdy(P)));
    n=normalize(mix(n,face*sign(dot(face,n)),.58));
