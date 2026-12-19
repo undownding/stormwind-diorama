@@ -2,6 +2,8 @@ import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {isSurface,displacements} from './surface-motion.mjs'
 import {fishRig} from './fish-motion.mjs'
+import {gryphon} from './gryphon.mjs'
+import {flights,poseGryphon} from './gryphon-motion.mjs'
 import {ironworks} from './forge.mjs'
 import {unpack} from './mesh.mjs'
 import {normalMaps} from './normal-maps.mjs'
@@ -24,7 +26,7 @@ const post=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,1)
 uniforms.eye=un(camera.position)
 uniforms.unproject=un(new T.Matrix4())
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,vertexShader:screenVert,fragmentShader:finalPass,depthTest:false,depthWrite:false})))
-const models={},shoal=new T.Group(),rcam=new T.PerspectiveCamera()
+const models={},shoal=new T.Group(),rcam=new T.PerspectiveCamera(),gryphons=[]
 async function decode(key){
  const data=Uint8Array.from(atob(window.bundle[key]),c=>c.charCodeAt(0))
  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -74,6 +76,11 @@ async function load(){
  if(!fishRig[zone])scene.add(mesh)
  }
  works=ironworks(scene,models,uniforms,shoal)
+ for(const id of flights.keys()){
+   const bird=gryphon(id,models.world.material)
+   gryphons.push(bird)
+   scene.add(bird.root)
+ }
 }
 let running=true,hh=15.85,elapsed=0,sceneTime=0,previous=-1,preset=0,drift=false,fly=null,dirty=true,step=0
 const presets=[
@@ -107,14 +114,15 @@ const presets=[
  [[stationX,-6.85,27.5],[stationX+.65,-6.58,42.6]],
  [[-35,-7.4,31.6],[-20,-6.3,48]],
  [[35,-7.4,31.6],[21.3,-5.1,50]],
- [[17.65,3.16,14.62],[23.68,6.54,26.33]]
+ [[17.65,3.16,14.62],[23.68,6.54,26.33]],
+ [[14.6,8.05,24.5],[46,20.5,52]]
 ]
 for(const i of [1,4,7,9,10,11,12,15,16])for(const p of presets[i])p[2]+=6
 const tramTimes={4:0,7:10.22,23:4.34,27:19.56,28:16.3,29:10.97}
 function shot(i,immediate=false){
  preset=i
  let [at,eye]=presets[i].map(x=>vec(...x))
- const bridge=i===1,heroes=(i>8&&i<=12)||i===15||i===16||i===17||i===18||i===26||i===30
+ const bridge=i===1,heroes=(i>8&&i<=12)||i===15||i===16||i===17||i===18||i===26||i===30||i===31
  const fov=bridge?Math.min(80,50*Math.max(1,1.58/camera.aspect)):innerWidth<innerHeight?Math.min(67,30*Math.pow(innerHeight/innerWidth,.76)):30
  orbit.minDistance=heroes||bridge?1.55:6
    orbit.maxPolarAngle=bridge?Math.PI*.607:Math.PI*.537
@@ -202,6 +210,7 @@ function paint(now){
  if(!dirty)return
  dirty=false
  works.update(worksTime)
+ for(const [id,bird] of gryphons.entries())poseGryphon(bird,id,sceneTime)
  if(Math.abs(hh-previous)>.015||(!running&&hh!==previous))lighting()
  // A thirty second service. Movement eases through the station, then accelerates into the bore.
  const shuttle=t=>{
@@ -221,7 +230,7 @@ function paint(now){
  uniforms.tick.value=sceneTime
  uniforms.entry.value=preset in tramTimes?0:T.MathUtils.smoothstep(camera.fov,31,50)*(1.-T.MathUtils.smoothstep(camera.position.y,3.3,8))*T.MathUtils.smoothstep(camera.position.z,29,35)
  uniforms.focus.value=camera.position.distanceTo(orbit.target)
- uniforms.aperture.value=preset===1?1.54:preset in tramTimes?1.45:preset===0?6.6:preset>=19?2.5:preset>8?4:5.8
+ uniforms.aperture.value=preset===1||preset===31?1.54:preset in tramTimes?1.45:preset===0?6.6:preset>=19?2.5:preset>8?4:5.8
  if(camera.position.y>.25){
  rcam.copy(camera);rcam.position.y*=-1;rcam.up.set(0,-1,0)
  rcam.lookAt(orbit.target.x,-orbit.target.y,orbit.target.z);rcam.updateMatrixWorld()

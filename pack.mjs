@@ -27,6 +27,7 @@ if(preview){
         mesh.geometry.setIndex(new T.BufferAttribute(new Uint32Array(indices),1))
       }
       works.glow.layers.set(ids?1:0)
+      for(const {root} of gryphons)root.traverse(o=>o.layers.set(ids?1:0))
     }
   `)
   .replace('orbit.minDistance=heroes||bridge?1.55:6','orbit.minDistance=i===26?.75:heroes||bridge?1.55:6').replace('renderer.setAnimationLoop(paint)',`

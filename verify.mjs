@@ -51,7 +51,7 @@ await page.keyboard.press('9')
 await page.waitForFunction(()=>document.querySelector('[data-shot="8"]').getAttribute('aria-pressed')==='true')
 await page.keyboard.press('2')
 await page.waitForFunction(()=>!document.querySelector('#statues').hidden)
-for(let id of [9,10,11,12,15,16,17,18,30]){
+for(let id of [9,10,11,12,15,16,17,18,30,31]){
  await page.locator('#statues [data-shot="'+id+'"]').click()
  assert.equal(await page.locator('#statues [aria-pressed="true"]').count(),1)
 }

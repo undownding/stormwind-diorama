@@ -1,5 +1,7 @@
 import {rig,forgeDuration} from './forge-motion.mjs'
 import {fishRig,fishDuration} from './fish-motion.mjs'
+import {gryphon} from './gryphon.mjs'
+import {flights,flightDuration,poseGryphon} from './gryphon-motion.mjs'
 import {displacements,surfaceFor,weights} from './surface-motion.mjs'
 import {Vector3,Quaternion,Matrix4,Matrix3} from 'three'
 import assert from 'node:assert/strict'
@@ -8,12 +10,14 @@ import assert from 'node:assert/strict'
 // and offline tools. Sculta geometry is stored in the original, unposed frame.
 export function animateGLB(doc,append,dataFor){
  assert.equal(forgeDuration,fishDuration)
- const clip={name:'City flags, fountains, foundry, harbour and aquarium',channels:[],samplers:[]}
+ assert.equal(2*forgeDuration,flightDuration)
+ const clip={name:'City flags, fountains, foundry, harbour, aquarium and gryphons',channels:[],samplers:[]}
  doc.animations=[clip]
  const fps=40,frames=2*forgeDuration*fps+1
  function accessor(data,dim,target,bounds=false){
    const bufferView=append(Buffer.from(data.buffer,data.byteOffset,data.byteLength),target)
-   const info={bufferView,componentType:5126,count:data.length/dim,type:dim===1?'SCALAR':'VEC'+dim}
+   const componentType=data instanceof Uint16Array?5123:data instanceof Uint32Array?5125:5126
+   const info={bufferView,componentType,count:data.length/dim,type:dim===1?'SCALAR':'VEC'+dim}
    if(bounds){
      info.min=Array(dim).fill(Infinity)
      info.max=Array(dim).fill(-Infinity)
@@ -26,15 +30,18 @@ export function animateGLB(doc,append,dataFor){
  }
  const input=accessor(Float32Array.from({length:frames},(_,i)=>i/fps),1,undefined,true)
  const shared=new Map()
+ function addSampler(path,values,width){
+   assert.ok(values.every(Number.isFinite))
+   const output=accessor(values,path==='weights'?1:width)
+   return clip.samplers.push({input,output,interpolation:'LINEAR'})-1
+ }
  function channel(node,path,sample,key){
    let sampler=shared.get(key)
    if(sampler===undefined){
      const width=path==='translation'||path==='scale'?3:4
      const values=new Float32Array(frames*width)
      for(let j=0;j<frames;j++)values.set(sample(j/fps),j*width)
-     assert.ok(values.every(Number.isFinite))
-     const output=accessor(values,path==='weights'?1:width)
-     sampler=clip.samplers.push({input,output,interpolation:'LINEAR'})-1
+     sampler=addSampler(path,values,width)
      if(key)shared.set(key,sampler)
    }
    clip.channels.push({sampler,target:{node,path}})
@@ -84,6 +91,54 @@ export function animateGLB(doc,append,dataFor){
    channel(i,'weights',t=>weights(id,t),id.startsWith('canvas')?'sails':id)
  }
  assert.equal(surfaceIds.size,13)
+ exportGryphons(doc,clip,frames,fps,accessor,addSampler)
  for(const mat of doc.materials)if(mat.name==='hexff5716')mat.emissiveFactor=[1,.2,.017]
  console.log('Animation',clip.channels.length,'tracks,',frames,'samples,',surfaceIds.size,'deforming surfaces')
+}
+
+// Export the articulated viewer models after the static city has been
+// textured. Mirrored limbs share a mesh, including its vertex colours.
+function exportGryphons(doc,clip,frames,fps,accessor,addSampler){
+ const material=doc.materials.push({name:'Gryphon plumage',pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.8}})-1
+ const meshes=new Map()
+ function meshFor({geometry:g,name}){
+   if(!meshes.has(g)){
+     const {position,normal,paint}=g.attributes
+     const attributes={POSITION:accessor(position.array,3,34962,true),NORMAL:accessor(normal.array,3,34962),
+       COLOR_0:accessor(paint.array,3,34962)}
+     const indices=accessor(g.index.array,1,34963)
+     meshes.set(g,doc.meshes.push({name,primitives:[{attributes,indices,material}]})-1)
+   }
+   return meshes.get(g)
+ }
+ for(const id of flights.keys()){
+   const bird=gryphon(id),tracks=[]
+   function register(obj){
+     const name='gate_Gryphon'+id+'_'+(obj.name||'Joint')+tracks.length
+     const node={name},index=doc.nodes.push(node)-1
+     if(obj.isMesh)node.mesh=meshFor(obj)
+     for(const [path,value] of [['translation',obj.position],['rotation',obj.quaternion],['scale',obj.scale]]){
+       const width=path==='rotation'?4:3
+       tracks.push({index,path,value,width,data:new Float32Array(frames*width)})
+     }
+     if(obj.children.length)node.children=obj.children.map(register)
+     return index
+   }
+   doc.scenes[doc.scene??0].nodes.push(register(bird.root))
+   // Start sampling at a known landing so even a bird that is out of
+   // sight at t=0 holds its last pose at zero scale across the loop.
+   const start=Math.round(flights[id][0][0]*fps)
+   for(let j=0;j<frames-1;j++){
+     const k=(j+start)%(frames-1)
+     poseGryphon(bird,id,k/fps)
+     for(const {value,data,width} of tracks)value.toArray(data,k*width)
+   }
+   for(const {index,path,width,data} of tracks){
+     data.copyWithin(data.length-width,0,width)
+     doc.nodes[index][path]=Array.from(data.subarray(0,width))
+     if(data.every((x,i)=>x===data[i%width]))continue
+     const sampler=addSampler(path,data,width)
+     clip.channels.push({sampler,target:{node:index,path}})
+   }
+ }
 }
