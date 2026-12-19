@@ -5,6 +5,7 @@ import {fishRig} from './fish-motion.mjs'
 import {ironworks} from './forge.mjs'
 import {unpack} from './mesh.mjs'
 import {normalMaps} from './normal-maps.mjs'
+import {stationX,railEnd} from './tram.mjs'
 import {vertexShader,fragmentShader,screenVert,finalPass} from './light.mjs'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas')
@@ -20,6 +21,8 @@ const mirror=new T.WebGLRenderTarget(4,4,{type:fp})
 let works,worksTime=0
 let uniforms={worksTime:un(0),impact:un(0),source:un(rt.texture),dep:un(rt.depthTexture),size:un(V),sun:un(vec(-1,1,.5)),sunTint:un(vec(1,1,1)),sky:un(vec(.3,.4,.5)),day:un(1),dusk:un(0),night:un(0),tick:un(0),shadowTex:un(lightMap.depthTexture),shadowVP:un(new T.Matrix4()),reflection:un(null),reflectionVP:un(new T.Matrix4()),mirrorPass:un(0),focus:un(120),angle:un(0),aperture:un(6),trainX:un(0),backX:un(0),entry:un(0)}
 const post=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,1)
+uniforms.eye=un(camera.position)
+uniforms.unproject=un(new T.Matrix4())
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,vertexShader:screenVert,fragmentShader:finalPass,depthTest:false,depthWrite:false})))
 const models={},shoal=new T.Group(),rcam=new T.PerspectiveCamera()
 async function decode(key){
@@ -59,6 +62,7 @@ async function load(){
  }
  let mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,defines:{[fishRig[zone]?'STATION':zone==='sea'?'WATER':zone==='returnTrain'?'TRAIN':zone==='station'||zone==='train'?zone.toUpperCase():'WORLD']:1}})
  if(zone==='sculpture')mat.side=T.DoubleSide
+ if(mat.defines.TRAIN)mat.transparent=true
  let mesh=models[zone]=new T.Mesh(geom,mat)
  if(!fishRig[zone])scene.add(mesh)
  }
@@ -70,7 +74,7 @@ const presets=[
  [[-.122,5.152,23.12],[.491,2.214,36.63]],
  [[23,14.79,-18],[-35,43.7,32.6]],
  [[-8,9.1,-16],[-.28,51.5,33]],
- [[-8.9,-7.48,27.92],[-7.54,-5.73,64.7]],
+ [[stationX,-7.48,27.92],[stationX,-5.73,64.7]],
  [[-23,3.32,-31],[-69,31.34,-44]],
  [[0,1,-4.12],[0,201,-4.02]],
  [[23.9,-7.6,26.51],[21.81,-6.41,58]],
@@ -92,9 +96,13 @@ const presets=[
  [[26.95,-7.13,27.49],[26.71,-7.34,38.4]],
  [[25.86,32.02,-21.28],[21.7,34.73,-10.04]],
  [[25.74,10.94,3.24],[28.23,12.58,10.76]],
- [[-.43,5.37,23.91],[.39,5.58,28.55]]
+ [[-.43,5.37,23.91],[.39,5.58,28.55]],
+ [[stationX,-6.85,27.5],[stationX+.65,-6.58,42.6]],
+ [[-35,-7.4,31.6],[-20,-6.3,48]],
+ [[35,-7.4,31.6],[21.3,-5.1,50]]
 ]
 for(const i of [1,4,7,9,10,11,12,15,16])for(const p of presets[i])p[2]+=6
+const tramTimes={4:0,7:10.22,23:4.34,27:19.56,28:16.3,29:10.97}
 function shot(i,immediate=false){
  preset=i
  let [at,eye]=presets[i].map(x=>vec(...x))
@@ -107,12 +115,12 @@ function shot(i,immediate=false){
  eye.sub(at).multiplyScalar(k).add(at)
  if(immediate){camera.fov=fov;camera.updateProjectionMatrix();orbit.target.copy(at);camera.position.copy(eye);orbit.update()}
  else fly={at,eye,fov,startFov:camera.fov,from:camera.position.clone(),old:orbit.target.clone(),t:performance.now()}
- const tabs={1:'statues',2:'royal',5:'fleet',7:'tube',13:'command',14:'works'}
- const parent=heroes?1:({19:14,20:14,21:5,22:5,23:7,24:2,25:13})[i]??i
+ const tabs={1:'statues',2:'royal',4:'station',5:'fleet',7:'tube',13:'command',14:'works'}
+ const parent=heroes?1:({19:14,20:14,21:5,22:5,23:7,24:2,25:13,27:4,28:4,29:7})[i]??i
  for(const [view,bar] of Object.entries(tabs))$('#'+bar).hidden=+view!==parent
  document.querySelectorAll('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.shot===(b.closest('nav')?parent:i)))
  $('#route').hidden=i!==4&&i!==7&&i!==23
- if(i===4)elapsed=0;if(i===7)elapsed=10.42;if(i===23)elapsed=4.34
+ elapsed=tramTimes[i]??elapsed
  dirty=true
 }
 let quality=1,slow=0
@@ -191,18 +199,21 @@ function paint(now){
  const shuttle=t=>{
  // Approach, stop at the central platform, then enter the submerged gallery.
  const phase=(t+45)%30-15
- if(phase< -2.4)return -9.1-41.9*Math.pow((-phase-2.4)/12.6,1.58)
- if(phase<2.4)return -9.1
- return -9.1+60.1*Math.pow((phase-2.4)/12.6,1.32)
+ // Keep the whole consist beyond the portals when the loop wraps.
+ const limit=railEnd+12
+ if(phase< -2.4)return stationX-(limit+stationX)*Math.pow((-phase-2.4)/12.6,1.58)
+ if(phase<2.4)return stationX
+ return stationX+(limit-stationX)*Math.pow((phase-2.4)/12.6,1.32)
  }
  const tx=shuttle(elapsed)
- const opposite=shuttle(12-elapsed%30+30)
+ // Stagger departures so the stair hall is visible between services.
+ const opposite=shuttle(10.65-elapsed%30+30)
  models.train.position.x=tx;uniforms.trainX.value=tx
  models.returnTrain.position.x=opposite;uniforms.backX.value=opposite
  uniforms.tick.value=sceneTime
- uniforms.entry.value=T.MathUtils.smoothstep(camera.fov,31,50)*(1.-T.MathUtils.smoothstep(camera.position.y,3.3,8))*T.MathUtils.smoothstep(camera.position.z,29,35)
+ uniforms.entry.value=preset in tramTimes?0:T.MathUtils.smoothstep(camera.fov,31,50)*(1.-T.MathUtils.smoothstep(camera.position.y,3.3,8))*T.MathUtils.smoothstep(camera.position.z,29,35)
  uniforms.focus.value=camera.position.distanceTo(orbit.target)
- uniforms.aperture.value=preset===1?1.54:preset===4||preset===7?1.45:preset===0?6.6:preset>=19?2.5:preset>8?4:5.8
+ uniforms.aperture.value=preset===1?1.54:preset in tramTimes?1.45:preset===0?6.6:preset>=19?2.5:preset>8?4:5.8
  if(camera.position.y>.25){
  rcam.copy(camera);rcam.position.y*=-1;rcam.up.set(0,-1,0)
  rcam.lookAt(orbit.target.x,-orbit.target.y,orbit.target.z);rcam.updateMatrixWorld()
@@ -214,6 +225,7 @@ function paint(now){
  }
  renderer.setClearColor(0)
  renderer.setRenderTarget(rt);renderer.render(scene,camera);updateMap()
+ uniforms.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
  renderer.setRenderTarget(null);renderer.render(post,screen)
 }
 function pause(){
