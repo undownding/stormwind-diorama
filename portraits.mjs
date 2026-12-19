@@ -2,11 +2,8 @@
 import {chromium} from 'playwright-core'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {statues,generate} from './heroes.mjs'
-const heads={
- Turalyon:[-.256,-.389,18.388,1,-19,2.68],Alleria:[1.155,.539,16.428,5,18,2.30],
- Khadgar:[-1.509,2.57,18.156,-27,12,2.99],Danath:[-.426,.074,18.571,-13,9,2.68],
- Kurdran:[-1.621,1.229,13.001,-18,24,3.33]
-}
+import {headPoses} from './visage.mjs'
+const spans={Turalyon:2.68,Alleria:2.30,Khadgar:2.99,Danath:2.68,Kurdran:3.33}
 const hands={
  Turalyon:[[-1.25,-2.76,13.8,8.76,[0,33,-43,66]],[4.19,.97,8.63,4.65,[8,69,120,161]]],
  Alleria:[[-4.85,-2.6,16.92,3.05,[0,-42,-109,-11]],[3.96,1.76,8.103,2.97,[15,65,149,99]]],
@@ -41,7 +38,7 @@ try{
      }
      model.rotation.x=-Math.PI/2
      scene.add(model)
-     const [x,y,z,yaw,pitch,size]=head,rect=new T.Box3().setFromObject(model),at=rect.getCenter(new T.Vector3())
+     const {center:[x,y,z],yaw,pitch,size,profile}=head,rect=new T.Box3().setFromObject(model),at=rect.getCenter(new T.Vector3())
      const W=full?625:366,H=detail||locks?W:full?860:506
      const output=document.createElement('canvas'),ctx=output.getContext('2d')
      output.width=W*4;output.height=H+W
@@ -66,8 +63,8 @@ try{
      }else{
      const figureHeight=Math.max(rect.max.y-rect.min.y,(rect.max.x-rect.min.x)*H/W,(rect.max.z-rect.min.z)*H/W)*1.11
      for(const [i,a] of [0,80,176,-41].entries())render(i,at,a,3,figureHeight,H)
-     const mid=new T.Vector3(x,z,-y),nameAngle=()=>pitch===18?83:-84
-     for(const [i,a] of [0,42,nameAngle(),184].entries())render(i,mid,yaw+a,i===0?pitch:i===3?16:0,size*(i===3?1.78:1.52),W,H,i===1)
+     const mid=new T.Vector3(x,z,-y)
+     for(const [i,a] of [0,42,profile,184].entries())render(i,mid,yaw+a,i===0?pitch:i===3?16:0,size*(i===3?1.78:1.52),W,H,i===1)
      }
      scene.remove(model)
      model.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
@@ -78,7 +75,8 @@ try{
    if(locks&&name!=='Alleria')continue
    if(process.argv.includes('--only')&&!process.argv.includes(name))continue
    const groups=Array.from(generate(name))
-   const data=await page.evaluate(x=>window.draw(...x),[groups,heads[name],dir==='previews',detail?hands[name]:null,locks])
+   const head={...headPoses[name],size:spans[name],profile:name==='Alleria'?83:-84}
+   const data=await page.evaluate(x=>window.draw(...x),[groups,head,dir==='previews',detail?hands[name]:null,locks])
    writeFileSync(dir+'/'+name+(detail?'-hands':locks?'-locks':'')+'.jpg',Buffer.from(data,'base64'))
  }
 }finally{await browser.close()}

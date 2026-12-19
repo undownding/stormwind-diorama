@@ -1,4 +1,5 @@
 import {swept,tress} from './hair.mjs'
+import {headPoses} from './visage.mjs'
 // Hand-cut limestone archer, in the common Z-up monument frame.
 export function makeAlleria(h) {
   const {stone,light,shade,dark,gold,mesh,rod,face}=h
@@ -95,7 +96,7 @@ export function makeAlleria(h) {
     leaf(gold,P(8,7,.03),P(9,39,-.025),.125,normal)
   }
   form(light,[[14.51,1,.27,.683,.63],[14.975,1.07,.342,.543,.552],
-    [15.52,1.15,.47,.531,.546],[16.17,1.16,.5,.618,.623]],8)
+    [15.52,1.15,.47,.531,.546],[15.85,1.16,.5,.56,.56],[16.28,1.16,.55,.46,.45]],10)
   // Pleated short coat, rising over the far thigh, with a broad angled girdle.
   const skirt=(t,a,d=0)=>{
     const r=1-t
@@ -130,19 +131,34 @@ export function makeAlleria(h) {
     rod(stone,from,tip,.08,.08,5)
     leaf(light,lerp(from,tip,.523),tip,.215,normal,.095)
   }
-  // The hollow of the lowered hood bridges the collar and the pleated mantle.
+  // The pleats turn over at the shoulders and tuck into the collar.
+  // Keep the nape open under the swept hair.
   const drape=(i,t)=>{
     const u=i/6,r=cos(u*510),w=1.49-.25*t
     return add([.59+.32*t,1.426-.63*t,9.19+5.89*t],
       turn([u*w,.465-.57*u*u+(.135+.09*(1-t))*r+.493*sin(t*180),.245*r*(1-t)-.24*u],30))
   }
-  const cloth=[0,.52,.919,1].map(t=>seq(13,i=>drape(i-6,t)))
-  const clothFaces=[]
-  for(let i=0;i<39;i++)if(i%13<12)clothFaces.push([i,i+13,i+14,i+1])
-  mesh(shade,cloth.flat(),clothFaces)
-  for(const s of sides)sweep(stone,[0,.52,1].map(t=>[drape(6*s,t),.113]),4)
-  form(stone,[[13.81,.643,.88,.86,.73,30],[14.687,.783,1.023,1.595,1.109,30],
-    [15.526,.985,1.097,1.354,1.029,30],[15.896,1.026,1.17,1.137,.797,30]],9)
+  const pleats=[0,.52,.84].map(t=>seq(13,i=>drape(i-6,t)))
+  const cloth=[...pleats]
+  for(const [width,depth,z,sag] of [
+    [1.36,1.57,14.52,.39],[1.29,1.43,14.61,-.04],
+    [1.16,1.19,14.58,-.39],[1.04,.95,14.42,-.41],[.93,.32,14.23,-.14]
+  ])cloth.push(seq(13,i=>{
+    const u=(i-6)/6
+    return add([1,.23,z],turn([width*u,depth*(1-.82*u*u),-.31*u-sag*(1-u*u)],30))
+  }))
+  const clothFaces=[],colors=[],n=cloth[0].length
+  for(let j=1;j<cloth.length;j++)for(let i=0;i<n-1;i++){
+    const a=(j-1)*n+i
+    clothFaces.push([a,a+n,a+n+1,a+1])
+    colors.push(j<pleats.length?shade:stone)
+  }
+  mesh(colors,cloth.flat(),clothFaces,.58)
+  for(const edge of [0,n-1]){
+    const hem=pleats.map(row=>[row[edge],.078])
+    hem.push([cloth[pleats.length][edge],.012])
+    sweep(stone,hem,6,front)
+  }
   // Both elbows are bent. The two hands close in different planes.
   const fist=[-4.85,-2.551,16.89],grip=[3.893,1.7,8.138]
   const falconElbow=[-2.894,-1.51,15.474],bracerFront=[.265,-.942,.21]
@@ -249,18 +265,18 @@ export function makeAlleria(h) {
   rod(dark,nocks[0],nocks[1],.032,.032,4)
   // Swept-back locks divided by a shallow central part, with long temple
   // tresses bound at the jaw. The pinnae taper upward and backward.
-  const center=[1.155,.539,16.428],yaw=5,pitch=18
-  const head=(x,y,z)=>add(center,turn([x,y*cos(pitch)+z*sin(pitch),z*cos(pitch)-y*sin(pitch)],yaw))
+  const {center}=headPoses.Alleria
   const finish=h.region(center,1.108,1.64)
-  face(center,2.079,yaw,pitch,'female')
+  const {place:head}=face(headPoses.Alleria,2.079,'female')
   swept(h,(x,y,z)=>head(x*2.079,y*2.079,z*2.079),'ranger')
   for(const s of sides){
     const temple=(x,y,z)=>head(s*x,y,z)
-    const tip=temple(1.256,.886,1.668)
+    const tip=temple(1.045,.34,2.04)
     const ear=[temple(.608,-.069,-.224),temple(.869,.007,.154),tip,
       temple(.649,.24,.293),temple(.743,-.119,.174),temple(.774,.263,.143)]
-    mesh(light,ear,[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[5,1,0],[5,2,1],[5,3,2],[5,0,3]])
-    mesh(shade,[temple(.74,-.09,.016),temple(.832,-.025,.168),lerp(ear[4],tip,.758)],[[0,1,2]])
+    const shell=[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[5,1,0],[5,2,1],[5,3,2],[5,0,3]]
+    mesh(light,ear,s>0?shell:shell.map(f=>f.reverse()))
+    mesh(shade,[temple(.74,-.09,.016),temple(.832,-.025,.168),lerp(ear[4],tip,.758)],[s>0?[0,1,2]:[2,1,0]])
   }
   finish()
   // The two falls share the hairline with the coiffure. Below the ties

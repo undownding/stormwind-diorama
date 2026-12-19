@@ -1,4 +1,5 @@
 import {swept,temples} from './hair.mjs'
+import {headPoses} from './visage.mjs'
 // Two free-standing limestone figures. All dimensions are in the sculptor's
 // frame (Z vertical, -Y forward), before placement on the bridge piers.
 const add=(p,v,k=1)=>p.map((x,i)=>x+k*v[i])
@@ -47,16 +48,11 @@ function sweep(h,col,p,q,rows,n=8,right=[1,0,0],offset=0){
   h.mesh(col,pts,faces)
 }
 
-function head(h,o,veteran){
-  const {face,loft,rod,ball,mesh,light,stone,shade,dark}=h
-  const [x,y,z]=o
-  const yaw=veteran?-13:1,pitch=veteran?9:-19
-  const p=(a,b,c)=>{
-    const f=b*cos(pitch)+c*sin(pitch)
-    return [x+a*cos(yaw)-f*sin(yaw),y+f*cos(yaw)+a*sin(yaw),z+c*cos(pitch)-b*sin(pitch)]
-  }
-  const finish=h.region(o,veteran?1.215:1.14,1.42)
-  face(o,veteran?2.21:2.35,yaw,pitch,veteran?'veteran':'male')
+function head(h,veteran){
+  const {face,rod,mesh,stone,shade}=h
+  const pose=veteran?headPoses.Danath:headPoses.Turalyon
+  const finish=h.region(pose.center,veteran?1.215:1.14,1.42)
+  const {place:p}=face(pose,veteran?2.21:2.35,veteran?'veteran':'male')
   for(const d of both){
     const a=p(d*.699,-.018,-.19),b=p(d*.796,.047,.232)
     rod(stone,a,b,.104,.147,5)
@@ -68,7 +64,9 @@ function head(h,o,veteran){
       rod(shade,p(.669*d,-.233,.121),p(.691*d,-.26,-.382),.122,.088,7)
       sweep(h,shade,p(.024*d,-.875,-.442),p(.54*d,-.697,-.636),[[0,.066],[.41,.127],[.78,.081],[1,.012]],5,[0,0,1])
       const pts=[p(d*.009,-.852,-.701),p(d*.439,-.768,-.587),p(d*.727,-.372,-.201),p(d*.572,-.464,-.815),p(d*.249,-.774,-1.223),p(d*.009,-.834,-1.133),p(d*.294,-.881,-.844),p(d*.114,-.131,-.81)]
-      mesh(shade,pts,[[0,1,6],[1,2,3,6],[3,4,6],[4,5,6],[5,0,6],[7,4,3,2],[7,5,4],[7,0,5]])
+      // Mirror the winding as well as the points for the occlusion bake.
+      const beard=[[0,1,6],[1,2,3,6],[3,4,6],[4,5,6],[5,0,6],[7,4,3,2],[7,5,4],[7,0,5]]
+      mesh(shade,pts,d<0?beard:beard.map(([a,...rest])=>[a,...rest.reverse()]))
       rod(stone,p(d*.284,-.872,-.726),p(d*.221,-.738,-1.139),.061,.013,5)
       rod(stone,p(d*.564,-.579,-.481),p(d*.411,-.731,-.939),.047,.012,5)
     }
@@ -290,7 +288,7 @@ export function makeTuralyon(h){
   arm(h,[2.404,.455,15.182],[3.714,1.363,12.25],[4.231,.956,9.163],false)
   mantle(h,[-3.273,.506,15.786],-1,true)
   mantle(h,[2.772,.522,15.748],1,true)
-  head(h,[-.256,-.389,18.388],false)
+  head(h,false)
   swordHand(h)
   // Large bound volume clamped between breastplate and forearm. Its spine
   // angles away from the knee. The fore-edge carries two cast clasps.
@@ -338,7 +336,7 @@ export function makeDanath(h){
   arm(h,[2.445,1.239,15.318],[3.058,1.611,12.152],[3.433,1.378,9.211],true)
   mantle(h,[2.428,1.138,15.854],1,true)
   mantle(h,[-2.296,.372,15.636],-1,false)
-  head(h,[-.426,.074,18.571],true)
+  head(h,true)
   const guard=[-2.887,2.342,16.766],tip=[4.264,4.134,3.149]
   sword(h,guard,tip,[-5.108,1.779,21.032],1.876)
   // The back sling meets the baldric at two separate sockets.
