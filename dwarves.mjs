@@ -1,4 +1,5 @@
 import {molten} from './molten.mjs'
+import {chimney,furnace} from './furnace.mjs'
 // Northern ironworks, furnace yard and tram headhouse. Z up, dimensions in metres.
 export function dwarves(g){
   const {box:B,cyl:C,cone:F,ring:R,poly:P,beam:L,ball:S,group}=g
@@ -8,33 +9,42 @@ export function dwarves(g){
   const wheel=(m,x,y,z,r,t,n=32)=>R(m,x,y,z,r,t,[90,0,0],n)
   const shaft=(m,x,y,z,r,l,n=16)=>C(m,x,y,z,r,l,n,[90,0,0])
   const rivet=(x,y,z,r=.06,m='brass')=>shaft(m,x,y,z,r,.08,8)
-  function cog(x,y,z,r,n,metal='brass'){
-    const t=r*.124
-    wheel('iron',x,y+.04,z,.798*r,.135*r,n*2)
-    wheel(metal,x,y-.02,z,.798*r,.081*r,n*2)
-    for(let j=0;j<n;j++){
-      let a=2*pi*j/n
-      B(metal,x+.93*r*sin(a),y,z+.93*r*cos(a),r*2.74/n,t*1.34,.221*r,[0,a*180/pi,0],.018)
+  // One casting with four open sectors, plus a single hexagonal axle end.
+  // The rim and hub share the same straight spokes at every scale.
+  const polar=(a,r)=>[cos(a)*r,sin(a)*r]
+  function castWheel(x,y,z,metal,outline,root,halfDepth){
+    const loop=pts=>'['+pts.map(([u,v])=>'('+u.toFixed(6)+','+v.toFixed(6)+')').join(',')+']'
+    const holes=[]
+    for(let j=0;j<4;j++){
+      const sector=(r,steps)=>{
+        const start=Math.asin(.094/r)
+        return Array.from({length:steps+1},(_,i)=>polar(j*pi/2+start+(pi/2-2*start)*i/steps,r*root))
+      }
+      holes.push(loop([...sector(.79,12).reverse(),...sector(.303,6)]))
     }
-    for(let i=0;i<6;i++){
-      let a=i*pi/3
-      L(metal,[x,y,z],[x+.764*r*cos(a),y,z+.764*r*sin(a)],r*.081,8)
-      rivet(x+.804*r*cos(a),y-.117*r,z+.804*r*sin(a),r*.043,'steel')
-    }
-    shaft('bronze',x,y,z,.284*r,.344*r)
-    shaft(metal,x,y-.174*r,z,.226*r,.076*r,8)
-    shaft('iron',x,y-.218*r,z,.125*r,.056*r,6)
+    g.raw(metal,'extrude2d('+loop(outline)+','+(-halfDepth)+','+halfDepth+',holes=['+holes+']) | rot(90,0,0) | move('+x+','+y+','+z+')')
+    // A shallow draft on the boss catches the light at the axle.
+    const rise=.078*root
+    F(metal,x,y-halfDepth-.42*rise,z,.3*root,.24*root,rise,24,[90,0,0])
+    shaft('iron',x,y-rise/2,z,.18*root,2*halfDepth+rise+.12,6)
   }
-  // A common pitch and a high pressure angle avoid undercut on the nine-tooth
-  // pinions. Angular coordinates run from +X towards +Z in the face plane.
+  function cog(x,y,z,r,n){
+    const step=2*pi/n,root=.77*r,outline=[]
+    for(let j=0;j<n;j++){
+      const a=j*step
+      outline.push(polar(a-.5*step,root),polar(a-.245*step,root),
+        polar(a-.167*step,r),polar(a+.167*step,r),polar(a+.245*step,root))
+    }
+    castWheel(x,y,z,'bronze',outline,root,.105*r)
+  }
+  // Keep the two meshing pairs on their common pitch circles. A shorter
+  // addendum gives the teeth broader tips without changing the gear ratio.
   const moduleSize=2*Math.hypot(2.248,.976)/33
-  const pressure=29*pi/180
+  const pressure=24*pi/180
   function spur(x,z,count,phase,metal){
-    const y=37.867, radius=moduleSize*count/2, base=radius*cos(pressure)
-    const root=radius-1.17*moduleSize, tip=radius+.91*moduleSize
-    const bore=root*(count===24?.834:.743)
+    const radius=moduleSize*count/2,base=radius*cos(pressure)
+    const root=radius-.97*moduleSize,tip=radius+.75*moduleSize
     const outline=[]
-    const polar=(a,r)=>[cos(a)*r,sin(a)*r]
     const involute=a=>Math.tan(a)-a
     const halfWidth=r=>pi/(2*count)-.019*moduleSize/radius+
       involute(pressure)-involute(Math.acos(Math.min(1,base/r)))
@@ -54,51 +64,7 @@ export function dwarves(g){
       }
       if(root<base)outline.push(polar(a+halfWidth(root),root))
     }
-    const inner=Array.from({length:count*3},(_,j)=>polar(-2*pi*j/(count*3),bore))
-    const loop=pts=>'['+pts.map(([u,v])=>'('+u.toFixed(6)+','+v.toFixed(6)+')').join(',')+']'
-    g.raw(metal,'extrude2d('+loop(outline)+',-0.077,0.077,holes=['+loop(inner)+']) | rot(90,0,0) | move('+x+','+y+','+z+')')
-    wheel('bronze',x,y-.079,z,bore+.032,.034,count*4)
-    const spokes=count===24?6:3
-    for(let i=0;i<spokes;i++){
-      const a=phase+2*pi*i/spokes
-      const reach=bore+.067
-      L(metal,[x,y,z],[x+reach*cos(a),y,z+reach*sin(a)],.046*radius,10)
-      for(const d of both){
-        const t=a+d*pi/(spokes*2.2)
-        L(metal,[x+.49*bore*cos(a),y,z+.49*bore*sin(a)],
-          [x+reach*cos(t),y,z+reach*sin(t)],.029*radius,8)
-      }
-      rivet(x+.5*(bore+root)*cos(a),y-.091,z+.5*(bore+root)*sin(a),.039*radius,'steel')
-    }
-    shaft('iron',x,y-.048,z,radius*.273,.264,24)
-    shaft(metal,x,y-.174,z,.231*radius,.118,12)
-    shaft('bronze',x,y-.251,z,.162*radius,.083,8)
-    shaft('steel',x,y-.301,z,.116*radius,.046,6)
-  }
-  function pipe(points,r,m='copper'){
-    for(let i=0;i<points.length;i++){
-      const p=points[i],q=points[i+1]
-      if(i>0&&q) S(m,...p,r*1.044,r*1.044,r*1.044,12)
-      if(!q) break
-      L(m,p,q,r,12)
-      const dist=Math.hypot(...p.map((v,i)=>v-q[i]))
-      const pos=u=>p.map((v,i)=>v+(q[i]-v)*u)
-      if(dist>r*5)for(const u of [.14,.86]) L('iron',pos(u-.32*r/dist),pos(u+.32*r/dist),1.286*r,12)
-    }
-  }
-  function stack(x,y,z,r,h){
-    F('slate',x,y,z+h*.49,r,r*.691,h*.98,16)
-    for(let i=0;i<=5;i++){
-      const t=i*.174
-      C(i%2?'iron':'bronze',x,y,z+(.066+t)*h,r*(1.07-.303*t),r*.23,16)
-    }
-    C('iron',x,y,z+h*.98,r*.865,r*.57,16)
-    C('copper',x,y,z+h*.98+r*.33,r*.936,r*.165,16)
-    C('dark',x,y,z+h*.98+r*.416,r*.76,.016,16)
-    for(let i=0;i<8;i++){
-      const a=i*pi/4
-      C('iron',x+cos(a)*r*.811,y+sin(a)*r*.811,z+h*.98,r*.082,r*.577,8)
-    }
+    castWheel(x,37.867,z,metal,outline,root,.077)
   }
   function sconce(x,y,z){
     B('iron',x,y+.093,z,.125,.355,.177)
@@ -158,9 +124,8 @@ export function dwarves(g){
       B('bronze',5+u*1.643,y,2.099,.184,.185,1.879)
       sconce(5+u*1.469,y,2.766)
     }
-    pipe([[5+u*4.234,43.421,2.344],[5+u*4.234,38.564,2.344],[5+u*3.249,38.564,2.344],[5+u*3.249,38.564,4.757],[5+u*2.081,38.564,4.757]],.116)
     sconce(5+u*3.553,38.304,3.398)
-    stack(5+u*3.176,45.418,4.423,.814,5.975)
+    chimney(g,5+u*3.176,45.418,5.62,9.17,.586)
     for(let j=0;j<4;j++){
       B('iron',5+u*4.202,40.241+j*1.647,3.532,.243,1.147,1.839)
       B('glass',5+u*4.329,40.241+j*1.647,3.532,.047,.916,1.572)
@@ -178,13 +143,10 @@ export function dwarves(g){
   B('iron',5,42.996,5.689,8.644,8.621,.397,0,.075)
   roof(5,43.127,5.872,8.112,8.147,2.909)
   B('slate',5,38.79,6.302,3.647,.782,2.714,0,.168)
-  shaft('iron',5,38.351,6.65,1.746,.49,40)
-  wheel('aqua',5,38.057,6.65,1.003,.099)
-  shaft('dark',5,38.014,6.65,.869,.032,24)
+  shaft('iron',5,38.351,6.65,1.62,.49,40)
   shaft('bronze',5,38.119,6.65,.31,.381)
   group('drive')
   spur(5,6.65,24,0,'brass')
-  shaft('aqua',5,37.539,6.65,.146,.046,12)
   for(const u of both){
     const x=5+u*2.248
     group('headhouse')
@@ -193,7 +155,7 @@ export function dwarves(g){
     group(u<0?'pinionL':'pinionR')
     // The opposing phases add up to half a pitch at both contact points.
     const a=Math.atan2(-.976,u*2.248)
-    spur(x,5.674,9,a+pi+(24*a-pi)/9,'copper')
+    spur(x,5.674,9,a+pi+(24*a-pi)/9,'bronze')
   }
   group('headhouse')
   for(let j=0;j<5;j++)light(5+(j-2)*1.363,47.427,3.766,.829,1.764)
@@ -202,43 +164,10 @@ export function dwarves(g){
   roof(5,43.307,9.021,2.046,5.435,.602)
   group('smelter')
   const fx=-5.1, fy=43.9
-  C('slate',fx,fy,1.598,2.597,1.203,12,15)
-  F('slate',fx,fy,3.489,2.275,2.054,3.784,16,11.25)
-  F('iron',fx,fy,6.489,2.13,1.14,2.277,16,11.25)
-  for(const [z,r,m] of [[1.51,2.688,'iron'],[2.19,2.591,'bronze'],[3.487,2.28,'iron'],[4.984,2.155,'copper'],[5.401,2.211,'iron'],[6.338,1.816,'bronze'],[7.469,1.307,'iron']]){
-    C(m,fx,fy,z,r,.192,16,11.25)
-  }
-  for(let j=0;j<16;j++){
-    const a=2*pi*j/16, point=(r,z)=>[fx+sin(a)*r,fy-cos(a)*r,z]
-    L('iron',point(2.11,5.412),point(1.137,7.632),.079,8)
-    if(j===0||j===1||j===15)continue
-    L('iron',point(2.222,2.216),point(2.057,5.371),.125,8)
-    B('dark',...point(2.124,4.246),.432,.197,.989,j*22.5,.075)
-    for(const d of both) B(j%3?'lamp':lava,...point(2.223,4.246+d*.191),.266,.077,.302,j*22.5,.036)
-  }
-  stack(fx,fy,7.413,1.147,5.024)
-  for(const u of both){
-    const x=fx+u*3.317
-    C('slate',x,45.27,2.822,.931,3.641)
-    F('bronze',x,45.27,4.918,.953,.631,.708)
-    stack(x,45.27,4.566,.709,u===1?5.853:6.725)
-    for(let i=-1;i<=1;i++){
-      C('iron',x,45.27,2.84+i*1.501,1.031,.224)
-      pipe([[x+i*.444,45.27,5.273],[x+i*.444,44.343,5.273],[x+i*.444,44.343,1.625],[x+i*.444,44.998,1.625]],.106)
-    }
-    pipe([[x,45.27,8.878],[x,43.244,8.878],[fx+u*1.622,43.244,8.878],[fx+u*1.622,43.244,5.902]],.267)
-    pipe([[fx+u*2.12,43.972,5.356],[fx+u*2.12,42.177,5.356],[fx+u*1.571,41.601,5.356],[fx+u*1.571,41.601,1.178]],.161)
-    B('iron',fx+u*1.116,41.632,2.692,.345,.625,2.406,0,.073)
-    for(const z of [1.786,2.176,3.487])B('bronze',fx+u*1.116,41.59,z,.498,.734,.18,0,.032)
-  }
-  B('iron',fx,41.615,3.863,2.747,.684,.47,0,.091)
+  furnace(g,fx,fy)
   B('dark',fx,41.509,2.901,1.917,.39,1.595)
   group('firebox')
   B(lava,fx,41.288,2.905,1.658,.113,1.276)
-  for(let i=-3;i<=3;i++){
-    group('smelter')
-    B('iron',fx+i*.227,41.114,3.346,.076,.145,.682+(i*i%3)*.14)
-  }
   group('smelter')
   // Cast iron runner above the receiving bath.
   B('iron',fx,40.767,2.354,1.213,1.464,.158,0,.029)
@@ -267,7 +196,7 @@ export function dwarves(g){
     for(const z of [4.327,4.972])C('bronze',hx+u*.526,hy-.788,z,.155,.096,10)
   }
   group('flywheel')
-  cog(hx,hy+.113,3.181,.768,12)
+  cog(hx,hy+.113,3.181,.768,10)
   group('hammer')
   // Stationary open guide surrounds the sliding piston throughout its stroke.
   const guide=(m,r,h,z)=>g.raw(m,'pipe('+r+',0.169,'+h+',segs=24) | move(-1.792,39.066,'+z+')')
@@ -283,9 +212,9 @@ export function dwarves(g){
   B('iron',hx,hy-.774,1.977,1.115,.849,.479,0,.058)
   B('steel',hx,hy-.774,2.301,1.454,.976,.232,0,.047)
   B(lava,hx,hy-.774,2.526,1.028,.418,.21,0,.046)
-  pipe([[hx,hy-.774,5.462],[hx,hy-.774,5.92],[hx,hy+2.512,5.92],[hx,hy+2.512,3.44],[hx,44.415,3.44]],.144)
-  pipe([[-11.66,44.227,3.686],[-7.056,44.227,3.686]],.246)
-  pipe([[-1.781,45.296,6.731],[.393,45.296,6.731],[.393,45.296,3.378],[1.069,45.296,3.378]],.233)
+  // A pinned cap closes the hammer guide above the moving ram.
+  C('iron',hx,hy-.774,5.596,.262,.153,8)
+  C('brass',hx,hy-.774,5.692,.158,.058,6)
   group('makers')
   let millIndex=0
   function workshop(x,y,d,h,open=false){
@@ -293,7 +222,7 @@ export function dwarves(g){
     B('slate',x,y,1+h*.5,w,d,h,0,.094)
     for(const z of [1.237,1+h])B('iron',x,y,z,w+.262,d+.21,.297,0,.053)
     roof(x,y,1+h,w,d,1.879)
-    stack(x+Math.sign(x)*.889,y+d*.225,h+.172,.427,3.466)
+    chimney(g,x+Math.sign(x)*.889,y+d*.225,h+.96,h+3.42,.313)
     for(const u of both){
       B('iron',x+u*1.531,f,1+h*.5,.294,.416,h,0,.046)
       for(const z of [1.592,h+.67])B('copper',x+u*1.531,f-.054,z,.391,.512,.179)
@@ -326,9 +255,8 @@ export function dwarves(g){
     B('iron',x,f-.415,3.707,3.453,.954,.129,[16,0,0])
     shaft('iron',x,f-.14,1+h+.625,.084,.303)
     group('mill'+millIndex++)
-    cog(x,f-.279,1+h+.625,.571,10)
+    cog(x,f-.279,1+h+.625,.571,8)
     group('makers')
-    pipe([[x+1.587,f-.245,h+.394],[x+1.955,f-.245,h+.394],[x+1.955,f-.245,1.159]],.097)
   }
   workshop(-11.788,44.26,6.629,5.282)
   workshop(11.836,44.225,5.89,4.979)
@@ -376,7 +304,7 @@ export function dwarves(g){
   group('hoistWheel')
   shaft('steel',-7.673,40.131,6.716,.271,.823,24)
   for(const y of [39.752,39.991])shaft('bronze',-7.673,y,6.716,.325,.061,24)
-  cog(-7.673,39.615,6.716,.438,10)
+  cog(-7.673,39.615,6.716,.438,8)
   group('hoistCable')
   for(const u of both)L('iron',[-7.673+u*.271,39.862,6.716],[-7.673,39.862,4.256],.039)
   group('ladle')
@@ -402,21 +330,6 @@ export function dwarves(g){
   for(const x of [-11.988,-11.416]){
     C('bronze',x,45.156,7.827,.157,2.231)
     C('dark',x,45.156,8.976,.203,.22)
-  }
-  for(const y of [36.327,37.668,39.013,40.354,41.695]){
-    const z=6.674
-    L('copper',[9.614,y,z],[9.614,y+1.343,z],.116)
-    L('iron',[9.614,y,z],[9.614,y+.127,z],.168)
-  }
-  pipe([[9.614,36.327,6.674],[9.614,36.327,2.206],[10.241,36.327,2.206]],.117)
-  pipe([[9.614,43.038,6.674],[9.614,43.038,3.014],[10.241,43.038,3.014]],.117)
-  for(const y of [37.668,39.013,41.695])L('steel',[9.614,y,6.674],[10.327,y,4.418],.076)
-  for(const x of [-4.791,-4.291]){
-    C('iron',x,42.717,9.651,.044,5.197,8)
-  }
-  for(let k=0;k<16;k++)L('steel',[-4.795,42.717,7.078+.333*k],[-4.246,42.717,7.078+.333*k],.034)
-  for(const z of [7.44,9.124,10.796,12.029]){
-    for(const x of [-4.791,-4.291])L('iron',[x,42.717,z],[x,43.586,z],.056)
   }
   group('ore')
   for(const x of [-5.082,-3.46]){
