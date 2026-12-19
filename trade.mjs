@@ -63,14 +63,15 @@ export function trade(g){
     for(let k of pm)b('iron',u+j*(W*.5+.17),v-.132,z+k*H*.301,.21,.046,.047)
    }
   }
+  const upper=(3.685+h-.195)/2,upperHeight=Math.min(1.105,h-4.28)
   for(let t of pm){
    window(w*.264*t,-side,2.47,.69,1.13,false)
-   window(w*.264*t,-side,4.5,.68,1.04,false)
-   for(let z of [2.46,4.49])for(let i of pm){
-    b(wood,t*w*.5,i*d*.215,z,.15,.851,1.29)
-    b('glass',t*(w*.5+.09),i*d*.215,z,.07,.657,1.091)
-    b(wood,t*(w*.5+.15),i*d*.215,z,.085,.078,1.17)
-    b(wood,t*(w*.5+.15),i*d*.215,z,.085,.756,.083)
+   window(w*.264*t,-side,upper,.68,upperHeight,false)
+   for(let [z,H] of [[2.46,1.091],[upper,upperHeight]])for(let i of pm){
+    b(wood,t*w*.5,i*d*.215,z,.15,.851,H+.199)
+    b('glass',t*(w*.5+.09),i*d*.215,z,.07,.657,H)
+    b(wood,t*(w*.5+.15),i*d*.215,z,.085,.078,H+.079)
+    b(wood,t*(w*.5+.153),i*d*.215,z,.085,.756,.083)
    }
   }
   // The door is recessed in a ring of wedge-shaped voussoirs.
@@ -85,6 +86,7 @@ export function trade(g){
   for(let t of pm){
    b(cap,t*(width+.1),side-.2,(z+base)/2,.219,.24,z-base+.09)
    for(let k of [.28,.79])b('iron',width*.68*t,side-.241,base+(z-base)*k,width*.624,.053,.085)
+   disc('bronze',.174*t,side-.244,z-.431,.046,.089)
    arc('brass',.174*t,side-.283,z-.52,.096,.024)
   }
   for(let j=0;j<15;j++){
@@ -93,6 +95,7 @@ export function trade(g){
   }
   if(bank||hall){
    let e=side-(bank?.62:.41),top=h-.33
+   b('ashlar',0,side-.244,base-.067,2*width+.52,.488,.146,0,.016)
    for(let i=0,n=bank?5:3;i<n;i++)b('stone',0,side-.19-(n-i)*.254,1.076+i*.157,bank?4.14:3.67,.32,.165,0,.017)
    for(let t of pm){
     let u=t*w*.341
@@ -138,11 +141,11 @@ export function trade(g){
     b('gold',0,v,z0+.429,.89,.138,.104)
    }
   }else{
+   b('ashlar',0,side-.197,base-.054,2*width+.397,.388,.125,0,.012)
    for(let t of pm){
-    window(t*w*.248,side,4.55,w*.168,1.16)
-    b(wood,t*w*.347,side-.044,3.689,.154,.17,3.418)
+    window(t*w*.248,side,upper,w*.168,upperHeight)
     if(w>4)window(t*w*.341,side,2.465,.683,1.127,false)
-    for(let q of pm)b(wood,t*w*.303,q*d*.503,3.954,.133,.16,1.14,t*49)
+    else b(wood,t*w*.366,side-.044,2.55,.154,.17,1.976)
    }
    if(inn){
     b('iron',-1.75,side-.77,4.084,.08,1.643,.086)
@@ -189,7 +192,8 @@ export function trade(g){
   D('iron',u,v,2.097,.062,2.144,10)
   C('iron',u,v,1.333,.18,.092,.636,12)
   C('brass',u,v,3.131,.087,.224,.231,8)
-  D('glass',u,v,3.471,.219,.503,8)
+  D('lantern',u,v,3.471,.219,.503,8)
+  for(let i=0;i<8;i++)D('iron',u+.214*Math.cos(i*pi/4),v+.214*Math.sin(i*pi/4),3.471,.017,.521,6)
   C('navy',u,v,3.907,.327,.044,.39,8)
   S('brass',u,v,4.142,.07,.07,.118,10)
  }

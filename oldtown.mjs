@@ -23,7 +23,7 @@ export function oldtown(g){
 
   function lantern(x,y,z){
     D('iron',x,y,z-.179,.135,.083,8)
-    C('glass',x,y,z,.115,.152,.301,8)
+    C('lantern',x,y,z,.115,.152,.301,8)
     C('bronze',x,y,z+.245,.193,.046,.197,8)
     for(let s of sides)L('iron',[x+s*.081,y-.087,z-.174],[x+s*.111,y-.098,z+.173],.016,6)
   }
@@ -81,16 +81,15 @@ export function oldtown(g){
           glazed(x+s*w*.211,v,sill+(top-sill)*.508,w*.156,.734,t)
           edge('timber',x+s*w*.48,v,sill+.082,x+s*.38*w,sill+.727,.097,.158)
         }
-        for(let j of [-1,1]){
+        // The side walls are shared by the front and rear gables.
+        if(t===-1)for(let j of sides){
           const z=two?(top+sill)/2:1+h*.545
           B('timber',u+s*.107,y+j*.219*d,z,.091,.637,.932)
           B('glass',u+s*.167,y+j*.219*d,z,.059,.505,.791)
           B('wood',u+s*.209,y+j*.219*d,z,.054,.054,.819)
           B('wood',u+s*.209,y+j*.219*d,z+.1,.054,.542,.051)
-          if(t===-1) {
-            B('timber',u+s*.109,y+j*.364*d,z,.116,.084,top-sill)
-            B('wood',u+s*.131,y+j*.219*d,z-.491,.159,.737,.066)
-          }
+          B('timber',u+s*.109,y+j*.364*d,(top+sill)/2,.116,.084,top-sill)
+          B('wood',u+s*.131,y+j*.219*d,z-.491,.159,.737,.066)
         }
         if(t===-1){
           B('timber',u+s*.069,y,(sill+top)/2,.174,.159,top-sill)
@@ -159,7 +158,8 @@ export function oldtown(g){
       const h=1.807-Math.abs(j)*.476
       B('timber',cx+t*4.23,cy+j*.614,5.405+h*.5,.139,.101,h)
     }
-    for(let j=-2;j<=2;j++){
+    // The southernmost bay terminates inside the round corner tower.
+    for(let j=-1;j<=2;j++){
       const yy=cy+j*.851
       for(let z of [2.486,4.375]){
         B('slate',cx+t*4.191,yy,z,.091,.445,1.112)
@@ -174,7 +174,7 @@ export function oldtown(g){
     for(let j=-4;j<=4;j++)B('bronze',cx+j*1.086,cy+t*1.416,6.412,.067,3.63,.118,[-t*36.8,0,0])
     for(let j=-3;j<=3;j++){
       const x=cx+j*1.08,y=cy+t*2.497
-      if(t<0&&Math.abs(j)<2)continue
+      if(t<0&&Math.abs(j)!==2)continue
       for(let z of [2.502,4.376])glazed(x,y,z,.461,1.026,t)
       if(t>0) B('slate',x+.533,y,3.54,.18,.273,3.46)
     }
@@ -186,7 +186,7 @@ export function oldtown(g){
       const a=i*pi/6,u=Math.cos(a),v=Math.sin(a)
       B('ashlar',x+u*.884,y+v*.884,6.181,.231,.278,.653,i*30)
       B('timber',x+u*.836,y+v*.836,5.399,.216,.184,.336,i*30)
-      if(i%2===1) for(let z of [2.572,4.541]){
+      if(i%2===1&&(v<0||u*t>.5))for(let z of [2.572,4.541]){
         B('slate',x+u*.854,y+v*.854,z,.061,.216,.842,i*30)
         B('glass',x+u*.889,y+v*.889,z,.042,.107,.701,i*30)
       }
@@ -218,6 +218,7 @@ export function oldtown(g){
   }
   for(let t of sides){
     for(let z of [1.836,3.154])B('iron',cx+t*.503,-4.696,z,.651,.069,.089)
+    disk('bronze',cx+t*.176,-4.709,2.532,.049,.111)
     R('gold',cx+t*.176,-4.757,2.451,.089,.026,face,12)
   }
   for(let i=0;i<3;i++)B('stone',cx,-5.016+i*.168,1.097+i*.145,2.216,.231,.183,0,.028)

@@ -47,13 +47,13 @@ export function dwarves(g){
       B('iron',x+u*.106,y-.166,z,.029,.036,.378)
     }
   }
-  function light(x,y,z,w,h){
+  function light(x,y,z,w,h,side=-1){
     B('iron',x,y,z,w+.167,.186,h+.213,0,.051)
-    B('glass',x,y-.102,z,w,.054,h)
-    B('iron',x,y-.138,z,.049,.051,h)
+    B('glass',x,y+side*.102,z,w,.054,h)
+    B('iron',x,y+side*.138,z,.049,.051,h)
     for(const d of both){
-      B('iron',x,y-.14,z+d*h*.201,w,.052,.048)
-      B('steel',x,y-.064,z+d*(h*.5+.104),w+.291,.258,.106,0,.022)
+      B('iron',x,y+side*.143,z+d*h*.201,w,.052,.048)
+      B('steel',x,y+side*.064,z+d*(h*.5+.104),w+.291,.258,.106,0,.022)
     }
   }
   function roof(x,y,z,w,d,h){
@@ -131,9 +131,12 @@ export function dwarves(g){
     spur(x,5.674,9,a+pi+(24*a-pi)/9,'bronze')
   }
   group('headhouse')
-  for(let j=0;j<5;j++)light(5+(j-2)*1.363,47.427,3.766,.829,1.764)
+  for(let j=0;j<5;j++)light(5+(j-2)*1.363,47.427,3.766,.829,1.764,1)
   B('iron',5,43.307,8.779,1.93,5.39,.583,0,.059)
-  for(const u of both)for(let j=-2;j<=2;j++) B('glass',5+u*.968,43.307+j,8.829,.055,.775,.263)
+  for(const u of both)for(let j=-2;j<=2;j++){
+    B('glass',5+u*.968,43.307+j,8.77,.055,.775,.205)
+    B('bronze',5+u,43.307+j,8.77,.042,.049,.25)
+  }
   roof(5,43.307,9.021,2.046,5.435,.602)
   group('smelter')
   const fx=-5.1, fy=43.9
@@ -208,7 +211,8 @@ export function dwarves(g){
           B('iron',x+u*w*.532,q,z,.102,.917,.066)
         }
       }
-      light(x+u*.802,y+d*.5,2.63,.774,1.094)
+      light(x+u*.802,y+d*.5,2.63,.774,1.094,1)
+      if(!open)light(x+u*.802,y+d*.5,h-.129,.774,1.094,1)
     }
     if(!open){
       B('iron',x,y,3.499,w+.134,d+.132,.148)

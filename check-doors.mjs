@@ -114,16 +114,21 @@ function door(n,x,y,ang,d=0){
  doors.push({n,x,y,dx,dy,p,q,dist,reason})
 }
 for(const p of parts.filter(p=>['city_trade','city_town'].includes(p.zone)&&p.mat==='slate'&&Math.abs(p.h-.66)<.001)){
- const ds=parts.filter(q=>q.zone===p.zone && (q.mat==='wood'&& Math.abs(q.h-1.57)<.002 || q.mat==='wood'&& Math.abs(q.h-1.6)<.002)&&Math.hypot(q.x-p.x,q.y-p.y)<2.03)
- for(const q of ds){
-   const a=180*Math.atan2(q.x-p.x,p.y-q.y)/Math.PI
-   door(p.zone+(q.h<1.58?' front':' rear'),q.x,q.y,a,.05)
- }
+ const ds=parts.filter(q=>q.zone===p.zone&&q.mat==='wood'&&Math.abs(q.h-1.57)<.002&&Math.hypot(q.x-p.x,q.y-p.y)<2.03)
+ if(ds.length!==1)throw Error('Expected a single front door at '+p.name)
+ const [q]=ds,a=180*Math.atan2(q.x-p.x,p.y-q.y)/Math.PI
+ // Start just outside the strap hinges and the handle on the door leaf.
+ door(p.zone+' front',q.x,q.y,a,.16)
 }
 for(const [n,x,y,ang,d] of [['Bank',-8.014,-10.435,180,3.59],['Auction',-8.014,-1.022,0,3.45],['Clothier',-13.9,-1.93,6,3.61],['Jeweller',-2.462,-1.477,-8,3.62],['Inn',4.48,-1.169,-9,4.685],['Apothecary',10.375,-.951,4,4.31],['Visitor',5.58,-9.405,180,3.871],['Outfitter',10.32,-9.725,179,3.791]])door(n,x,y,ang,d/2+(n==='Bank'?1.662:n==='Auction'?1.173:.4))
 for(const [x,y,w,d,s] of [[17.945,-2.464,2.943,3.346,0],[17.971,1.405,2.984,2.933,180],[17.908,-8.682,2.925,2.387,180],[21.424,-8.743,3.113,2.261,180],[24.938,-8.687,2.912,2.392,180],[34.269,-.276,3.663,3.638,0]])door('oldtown',x-.19*w,y,s,d/2+.327)
 for(const [x,y,d] of [[-11.788,44.26,6.629],[11.836,44.225,5.89],[-11.756,37.377,3.972],[11.849,37.526,4.084]])door('workshop',x,y,0,d*.5+.416)
 for(const [x,y] of [[0,4.72],[-25,4.72],[11,4.72],[-15.61,4.46],[19.5,5.75],[14.35,-6],[15.77,36.85],[-18.5,11],[4.5,11],[4.265,28.51],[-.36,32.5],[8.208,32.44]])door('bridge',x,y,0)
+door('Command',26.23,-5.16,0)
+door('Station',5,37.45,0)
+door('MageTower',-24.14,14.42,90,1.139*1.973+.195)
+door('HarborTower',-15.61,29.13,-90,1.139*1.29+.195)
+door('Beacon',-33,17.46,90,3.239)
 for(const [x,y] of [[-29,22.21],[-33,29.45],[-28,36.69]])door('pier',x,y,90)
 for(const r of [4,6,8]){
  const opens=gridW.slice()

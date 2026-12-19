@@ -66,7 +66,7 @@ for(let node of gltf.nodes){
   else t.crossVectors(up,n).normalize()
   b.crossVectors(n,t).normalize()
   uv[2*i]=v.dot(t)/width
-  uv[2*i+1]=-(floor&&n.y>.9999?floor.v(v):v.dot(b))/height
+  uv[2*i+1]=-(floor&&Math.abs(n.y)<.5?v.y:floor&&n.y>.9999?floor.v(v):v.dot(b))/height
   t.applyMatrix3(inv).normalize()
   t.toArray(tangent,4*i);tangent[i*4+3]=1
  }
