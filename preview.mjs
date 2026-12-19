@@ -3,11 +3,18 @@ import {chromium} from 'playwright-core'
 import {writeFileSync as write} from 'node:fs'
 import assert from 'node:assert/strict'
 const flags=process.argv.includes('--flags')
-const w=512,h=320,fps=15,count=60
+const fountains=process.argv.includes('--fountains')
+const shots=fountains?[
+  [[-8,2.23,-9.29],[-6.8,5.08,-1.81]],
+  [[-5.392,2.11,5.632],[.88,4.13,6.59]]
+]:flags?[19,24,25,21]:[19,20,22,23]
+const hours=fountains?[14.3,12]:[17.6,14.7,14.7,14.7]
+const [w,h,fps]=fountains?[600,500,20]:[512,320,15],count=60
+const height=h*shots.length/2
 const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
 const size=(v,n=4)=>{const a=Buffer.alloc(n);a.writeUIntLE(v,0,n);return a}
 const chunk=(name,b)=>Buffer.concat([Buffer.from(name),size(b.length),b,Buffer.alloc(b.length%2)])
-const dimensions=Buffer.concat([size(w*2-1,3),size(h*2-1,3)])
+const dimensions=Buffer.concat([size(w*2-1,3),size(height-1,3)])
 const frames=[chunk('VP8X',Buffer.concat([size(2),dimensions])),chunk('ANIM',Buffer.alloc(6))]
 try{
  const page=await browser.newPage({viewport:{width:w,height:h}})
@@ -17,17 +24,17 @@ try{
  await page.goto(new URL('./scratch/motion.html',import.meta.url).href)
  await page.waitForFunction(()=>typeof window.renderPose==='function')
  for(let n=0;n<count;n++){
-   const {data,pose}=await page.evaluate(([t,w,h,flags])=>{
+   const {data,pose}=await page.evaluate(([t,w,h,height,shots,hours])=>{
      const composite=document.createElement('canvas')
-     composite.width=2*w;composite.height=2*h
+     composite.width=2*w;composite.height=height
      const ctx=composite.getContext('2d')
      let pose
-     for(const [i,shot] of (flags?[19,24,25,21]:[19,20,22,23]).entries()){
-       pose=window.renderPose(shot,t,i===0?17.6:14.7)
+     for(const [i,shot] of shots.entries()){
+       pose=window.renderPose(shot,t,hours[i])
        ctx.drawImage(document.querySelector('canvas'),i%2*w,(i>>1)*h,w,h)
      }
      return {data:composite.toDataURL('image/webp',.89).split(',')[1],pose}
-   },[n/fps,w,h,flags])
+   },[n/fps,w,h,height,shots,hours])
    const buf=Buffer.from(data,'base64')
    let k=12
    while(k<buf.length&&buf.toString('ascii',k,k+4)!=='VP8 '){const len=buf.readUInt32LE(k+4);k+=8+len+len%2}
@@ -48,8 +55,8 @@ try{
    const frame=await reader.decode({frameIndex:count-1})
    return [count,frame.image.displayWidth,frame.image.displayHeight]
  },out.toString('base64'))
- assert.deepEqual(decoded,[count,w*2,h*2])
+ assert.deepEqual(decoded,[count,w*2,height])
  assert.deepEqual(errors,[])
- write(flags?'previews/flags.webp':'previews/motion.webp',out)
+ write(fountains?'previews/fountains.webp':flags?'previews/flags.webp':'previews/motion.webp',out)
  console.log('Verified animated WebP',decoded,out.length)
 }finally{await browser.close()}

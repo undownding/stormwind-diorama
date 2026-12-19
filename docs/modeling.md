@@ -5,9 +5,9 @@
 ## 从脚本到离线页面
 
 1. [build.mjs](../build.mjs) 调用九个分区的 JavaScript 建模函数，输出以 Z 轴为竖直方向的 Sculta-Pipe 指令。[Sculta](https://github.com/wrong-nebula/sculta) 0.4.7 在严格模式下分批处理这些指令，导出各分区的 GLB 和等轴测工作图。
-2. 合并阶段读取九份 `.pipe` 文件，将 29,778 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
+2. 合并阶段读取九份 `.pipe` 文件，将 29,781 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
 3. [mesh.mjs](../mesh.mjs) 合并几何并细化枝叶，[bake.mjs](../bake.mjs) 烘焙环境遮蔽。城市和石雕共用一份遮蔽数据，车站及两列车各有独立数据。
-4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 974,310 个基础三角面。
+4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 973,050 个基础三角面。
 5. [pack.mjs](../pack.mjs) 将静态模型、遮蔽数据、法线贴图、狮徽和脚本嵌入 HTML。网页和 GLB 共用运动函数。昼夜光照、列车运行、反射、铁水流纹、火星和气泡由网页实时绘制。
 
 修改单个分区时，可用 `node build.mjs harbor` 快速查看港口的工作图。单独执行 `node build.mjs full` 会读取磁盘上现有的九份分区指令。要同步更新烘焙数据、最终模型和离线页面，运行 `npm run build`。
@@ -21,6 +21,8 @@
 网页和 GLB 共用 [normal-maps.mjs](../normal-maps.mjs) 中的材质表和铺砖方向。墙面砖缝保持水平，长条形步道沿长边铺砖，按宽度排入整行砖。城门两侧各铺五排，外侧一排由垛墙覆盖。运行 `node inspect.mjs` 可核对两侧步道导出的 UV、切线和砖缝方向。
 
 [light.mjs](../light.mjs) 控制昼夜变化、水面和后期效果。网页使用 4096 像素的定向光阴影贴图。一天持续 120 秒，水波倒影与水下光斑随时间变化。
+
+[两座喷泉](../fountains.mjs)共用八角石池和薄片水帘。教堂广场的四只侧碗分接上池来水，贸易区的三层托盘交错溢流。网页与 GLB 共用水帘和水柱的形态键。网页还按落水方向绘制流纹，在接水处生成泡沫和向外扩散的涟漪。水流随空格键暂停和恢复。
 
 ## 城区与镜头
 
@@ -71,13 +73,14 @@ node gallery.mjs
 
 依次运行 `node pack.mjs --preview` 和 `node facade-views.mjs` 可生成 `建筑验收图.html`。图册按两个相反的斜角观察单体，保留原有顶点与环境遮蔽，临时隐藏相邻建筑。跨楼遮挡和门前空间仍需结合完整场景检查。
 
-以下命令从离线页面截取日景、夜景和地铁视角，并生成两组四镜头 WebP 预览。临时截图写入 `scratch/`，动画写入 `previews/`。
+以下命令从离线页面截取日景、夜景和地铁视角，并生成两组四镜头预览和两座喷泉的并排近景。临时截图写入 `scratch/`，WebP 动画写入 `previews/`。
 
 ```sh
 node pack.mjs --preview
 node check.mjs scratch/day,15.85 scratch/night,22 scratch/rail,22,4
 node preview.mjs
 node preview.mjs --flags
+node preview.mjs --fountains
 ```
 
 ## 参考资料

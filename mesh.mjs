@@ -3,6 +3,7 @@ import {surfaceFor} from './surface-motion.mjs'
 import {lionUV} from './flags.mjs'
 import {fishFor} from './fish-motion.mjs'
 import {partFor} from './forge-motion.mjs'
+import {pools} from './fountains.mjs'
 import {mapForMaterial,pavingFrame} from './normal-maps.mjs'
 
 function materialKind(mat,name){
@@ -17,22 +18,37 @@ function materialKind(mat,name){
  if(key==='lantern')return 21
  if(key==='lamp')return 2
  if(key==='aqua')return 3
+ if(key==='basin')return 23
+ if(key==='frieze')return 24
+ if(key==='cascade')return 25
+ if(key==='spray')return 26
  if(key==='rock'||name.startsWith('city_wilds'))return 6
  if(name.startsWith('grove')&&['hex646262','hex6c6961','hex514f51'].includes(key))return 6
  if((name.startsWith('grove')&&key!=='timber')||(name.startsWith('gate_outerArches')&&['pine','leaf'].includes(key)))return 7
  return key==='wood'||key==='timber'?8:0
 }
 
-// Store a pane-local gradient in the unused glass colour channels. Measure
-// the exported instance, since Sculta may share its mesh with a rotated box.
-function paneFrame(positions,matrix){
+// Measure exported instances, since Sculta may share meshes across rotations.
+function partFrame(positions,matrix){
  const bounds=new T.Box3(),p=new T.Vector3()
  for(let i=0;i<positions.length;i+=3)bounds.expandByPoint(p.fromArray(positions,i).applyMatrix4(matrix))
  const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
  const axis=size.x>size.z?'x':'z'
  // Give each light a stable intensity even if neighbouring trim is rebuilt.
  const seed=Math.sin(Math.round(center.x*10)*.81+Math.round(center.z*10)*1.52+Math.round(center.y*10)*.35)
- return {shade:.5+.5*seed,axis,lo:bounds.min,size}
+ return {shade:.5+.5*seed,axis,lo:bounds.min,size,center}
+}
+
+// Group suffixes encode the heading in eighths of a turn. Measure the
+// width across the lip, even on diagonals. The glTF Z axis points south.
+function flowFrame(name,positions,matrix){
+ const angle=Number(name.split('_')[1].at(-1))*Math.PI/4
+ const local=new T.Matrix4().makeRotationY(-angle).multiply(matrix)
+ const {center,size}=partFrame(positions,local)
+ const east=Math.cos(angle),south=-Math.sin(angle)
+ return {height:size.y,halfWidth:size.z/2,coordinates(v){
+   return [v.z*east-v.x*south-center.z,center.y+size.y/2-v.y,v.x*east+v.z*south-center.x]
+ }}
 }
 
 // Sculta glTF 2.0 exports use tightly packed vertex attributes, indexed triangles and parent groups.
@@ -68,7 +84,10 @@ export function unpack(buffer,onPart){
  // Bake the per-object tint into the non-metallic brick colour, freeing
  // params.xz for the deck angle and crosswise coordinate after batching.
  const floor=type===4?pavingFrame(positions,idx,m4):null
- const pane=type===1?paneFrame(positions,m4):null
+ const pane=type===1?partFrame(positions,m4):null
+ const frame=type===23||type===24?partFrame(positions,m4):null
+ const pool=type===23?pools[n.name.split('_')[1]]:null
+ const flow=zone==='cascade'?flowFrame(n.name,positions,m4):null
  const lion=type===22?lionUV(n.name,positions,m4):null
  if(pane)shade=pane.shade
  if(floor)c=c.map(value=>value*(.9+.2*shade))
@@ -76,10 +95,16 @@ export function unpack(buffer,onPart){
  v.fromArray(positions,i).applyMatrix4(m4)
  g.V.push(v.x,v.y,v.z)
  if(floor)g.M.push(floor.angle,type,floor.v(v))
+ else if(pool)g.M.push(pool.axis??-1,type,pool.diagonal??-1)
+ else if(type===24)g.M.push(0,type,frame.size.y)
+ else if(flow)g.M.push(flow.height,type,flow.halfWidth)
  else g.M.push(m,type,shade)
- // Pigment comes from the cloth texture, leaving the paint channels for UVs.
+ // Textured and procedural materials can use the paint channels for local coordinates.
  if(lion)g.C.push(lion[i/3*2],lion[i/3*2+1],0)
  else if(pane)g.C.push((v[pane.axis]-pane.lo[pane.axis])/pane.size[pane.axis],(v.y-pane.lo.y)/pane.size.y,1)
+ else if(pool)g.C.push(v.x-frame.center.x,v.z-frame.center.z,pool.jets??-1)
+ else if(type===24)g.C.push(v.x-frame.center.x,v.z-frame.center.z,(v.y-frame.lo.y)/frame.size.y)
+ else if(flow)g.C.push(...flow.coordinates(v))
  else g.C.push(c[0],c[1],c[2])
  v.fromArray(normals,i).applyMatrix3(m3).normalize()
  g.N.push(v.x,v.y,v.z)
