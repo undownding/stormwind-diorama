@@ -29,20 +29,22 @@ async function decode(key){
  const data=Uint8Array.from(atob(window.bundle[key]),c=>c.charCodeAt(0))
  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-async function loadNormal(key){
+async function loadTexture(key){
  const tex=await new T.TextureLoader().loadAsync('data:image/png;base64,'+window.bundle[key])
- tex.wrapS=tex.wrapT=T.RepeatWrapping
- tex.colorSpace=T.NoColorSpace
+ const print=key==='lion'
+ tex.wrapS=tex.wrapT=print?T.ClampToEdgeWrapping:T.RepeatWrapping
+ tex.colorSpace=print?T.SRGBColorSpace:T.NoColorSpace
  tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- tex.flipY=true
+ tex.flipY=!print
  tex.needsUpdate=true
  return tex
 }
 async function load(){
- const [model,world,station,train,returnTrain,...maps]=await Promise.all([
+ const [model,world,station,train,returnTrain,lion,...maps]=await Promise.all([
    ...['glb','world','station','train','returnTrain'].map(decode),
-   ...normalMaps.map(({name})=>loadNormal(name))
+   loadTexture('lion'),...normalMaps.map(({name})=>loadTexture(name))
  ])
+ uniforms.lionPrint=un(lion)
  normalMaps.forEach(({name},i)=>{uniforms[name+'Normal']=un(maps[i])})
  window.bundle=null
  let shapes=unpack(model)

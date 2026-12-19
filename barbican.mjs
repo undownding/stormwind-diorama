@@ -1,3 +1,4 @@
+import {wallBanner} from './flags.mjs'
 // The bridge ends in a cross court. Horses approach from the sides, turn inward
 // beneath a transverse arch and then turn north again under the guardhouse.
 export function barbican(g){
@@ -36,7 +37,7 @@ export function barbican(g){
    block('trim',8.383*s,v,1.128,.091,.352,.044)
   }
  }
- // Plain unbroken front masonry, corbelled walkway and paved battlements.
+ // Unbroken front masonry, corbelled walkway and paved battlements.
  group('screenWall')
  block('stone',0,-20.344,1.013,9.32,.747,4.476)
  block('slate',0,-20.716,1.138,9.36,.159,.66)
@@ -51,6 +52,7 @@ export function barbican(g){
  block('stone',0,-16.978,5.412,9.486,7.656,.281)
  for(let i=0;i<12;i++)for(let j=0;j<10;j++)block(ash(i+1,j+8),(i-5.5)*.784,-20.407+j*.759,5.688,.776,.751,.16,0,.012)
  for(let i=-3;i<=3;i++)block('ashlar',i*1.157,-20.58,5.851,.642,.506,.481,0,.027)
+ for(const s of pm)wallBanner(g,(u,d,z)=>[s*2.59+u,-21.105-d,5.424+z],1.25,.167)
  // A recessed passage is formed by the two side walls and a central supporting pier.
  block('stone',0,-15.861,1.061,2.362,5.487,4.472)
  block('stone',0,-13.501,1.071,2.814,.907,4.366)

@@ -12,7 +12,7 @@ header{top:32px;left:3.2vw;pointer-events:none}
 h1{font:600 34px/1.22 SimSun,serif;letter-spacing:9px;margin:0 0 6px}
 small{font:11px Georgia;letter-spacing:4.1px;color:var(--gold)}
 svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55;width:20px;height:20px}
-header svg{color:var(--gold);width:53px;height:67px;filter:drop-shadow(0 2px 6px #0007)}
+header svg{width:53px;height:67px;stroke:none;filter:drop-shadow(0 1px 1px #061325) drop-shadow(0 2px 5px #071528b3)}
 button{border:none;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0;display:grid;place-items:center;transition:.24s;text-shadow:inherit;white-space:nowrap}
 button:hover,button[aria-pressed=true]{color:var(--gold)}
 aside{right:calc(3.2vw + 50px);top:36px;gap:9px}
@@ -55,7 +55,15 @@ footer #play svg{color:inherit}
 @media(min-width:760px) and (max-width:1160px){#station,#tube{top:24px}body:has(:is(#station,#tube):not([hidden])) #route{top:76px}}
 </style>
 <canvas></canvas><div id="map" hidden></div>
-<header><svg viewBox="0 0 54 68"><path d="M4 16L2 4l12 8L17 3l10 9L37 3l3 9 12-8-2 12Q27 12 4 16ZM5 20q22-4 44 0v14Q49 50 27 65 5 50 5 34Z"/><path fill="currentColor" stroke="none" d="M27 20l10 4 7-1-4 9 3 6-6 12-2-7-3 11-5 5-5-5-3-11-2 7-6-12 3-6-4-9 7 1zm-9 10 2 5 5 1-2-4zm18 0-5 2-2 4 5-1zm-13 9 4 4 4-4zM21 45l6 6 6-6-6 2z"/></svg><div><h1>暴风城</h1><small>STORMWIND</small></div></header>
+<header>
+  <svg viewBox="54 22 339 403" role="img" aria-label="暴风城金狮徽记">
+    <linearGradient id="heraldry" x2="0" y2="1">
+      <stop stop-color="#fff0b4"/><stop offset=".54" stop-color="#f5cd7e"/><stop offset="1" stop-color="#dc9f51"/>
+    </linearGradient>
+    <path fill="url(#heraldry)" fill-rule="evenodd" d="LION_PATH"/>
+  </svg>
+  <div><h1>暴风城</h1><small>STORMWIND</small></div>
+</header>
 <aside><button id="auto" title="环绕镜头" aria-label="环绕镜头" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 7C-2 9-1 17 12 17s14-8 5-10M8 14l4 3-4 3"/><path d="M12 4l2 5-2 3-2-3Z"/></svg></button><button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/></svg></button></aside>
 <button id="hide" title="隐藏或显示界面 (H)" aria-label="隐藏或显示界面"><svg viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div id="route" hidden>暴风城　→　铁炉堡</div>

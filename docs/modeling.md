@@ -5,14 +5,16 @@
 ## 从脚本到离线页面
 
 1. [build.mjs](../build.mjs) 调用九个分区的 JavaScript 建模函数，输出以 Z 轴为竖直方向的 Sculta-Pipe 指令。[Sculta](https://github.com/wrong-nebula/sculta) 0.4.7 在严格模式下分批处理这些指令，导出各分区的 GLB 和等轴测工作图。
-2. 合并阶段读取九份 `.pipe` 文件，将 28,841 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
+2. 合并阶段读取九份 `.pipe` 文件，将 28,913 个构件和五尊独立石雕写入 `assets/full.glb`。GLB 使用 Y 轴向上。工作图 `assets/full.png` 只显示 Sculta 建模部分，石雕和实时效果可在交互页面中查看。
 3. [mesh.mjs](../mesh.mjs) 合并几何并细化枝叶，[bake.mjs](../bake.mjs) 烘焙环境遮蔽。城市和石雕共用一份遮蔽数据，车站及两列车各有独立数据。
-4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 932,542 个基础三角面。
-5. [pack.mjs](../pack.mjs) 将静态模型、遮蔽数据、法线贴图和脚本嵌入 HTML。网页和 GLB 共用运动函数。昼夜光照、列车运行、反射、铁水流纹、火星和气泡由网页实时绘制。
+4. [texture-model.mjs](../texture-model.mjs) 向模型写入 UV、切线和内嵌纹理。[animation.mjs](../animation.mjs) 写入 48 秒的循环动画。最终的 `assets/stormwind.glb` 含 958,726 个基础三角面。
+5. [pack.mjs](../pack.mjs) 将静态模型、遮蔽数据、法线贴图、狮徽和脚本嵌入 HTML。网页和 GLB 共用运动函数。昼夜光照、列车运行、反射、铁水流纹、火星和气泡由网页实时绘制。
 
 修改单个分区时，可用 `node build.mjs harbor` 快速查看港口的工作图。单独执行 `node build.mjs full` 会读取磁盘上现有的九份分区指令。要同步更新烘焙数据、最终模型和离线页面，运行 `npm run build`。
 
 ### 材质与光照
+
+[狮徽轮廓](../lion.mjs)同时生成页眉的 SVG 图标和蓝底金狮贴图。英雄谷正墙有两面宽 1.25 米的平底挂旗，两翼城墙各有两面宽 1.18 米的挂旗。旗面高宽比为 1.76，狮徽略高于旗面中心。按 `2` 选择「中卫」可以近看。王宫塔旗保留燕尾，飘动时狮徽跟着布面弯曲。网页和 GLB 共用[旗面贴图坐标](../flags.mjs)。单独修改狮徽轮廓后，依次运行 `node normals.mjs`、`node texture-model.mjs` 和 `node pack.mjs` 即可更新两种成品。
 
 [normals.mjs](../normals.mjs) 生成砖墙、屋瓦两张 1024 × 1024 无缝贴图，以及一张 512 × 512 的整石贴图。RGB 通道存储 OpenGL 切线空间法线，Alpha 通道存储线性明暗变化。连续砖墙的平铺周期为 7.04 × 6.8 米，屋瓦为 4.32 × 3.68 米。单独建模的墙砖、拱石和地砖使用无砖缝的整石贴图，接缝由石块的间隙和倒角形成。
 
@@ -79,6 +81,7 @@ node preview.mjs --flags
 
 ## 参考资料
 
+- 蓝底金狮的配色参考[暴风城旗帜](https://www.wowhead.com/item=45011/stormwind-banner)，狮首轮廓按项目提供的参考图绘制。
 - 城市方位与线路参考[城市地图](https://wotlkdb.com/static/images/wow/maps/enus/original/1519.jpg)、[暴风港](https://warcraft.wiki.gg/wiki/Stormwind_Harbor)和[矿道地铁](https://warcraft.wiki.gg/wiki/Deeprun_Tram)。
 - 英雄谷的人物站位与构图参考 [Dongming Yang 的画作](https://www.reddit.com/r/wow/comments/kxtkhk/stormwind_city_by_dongming_yang/)、[桥面截图](https://wow.zamimg.com/uploads/screenshots/normal/1102806-.jpg)和[英雄谷资料](https://warcraft.wiki.gg/wiki/Valley_of_Heroes)。
 - 贸易区布局参考[暴风城导览](https://www.wowhead.com/guide/stormwind-city-important-locations)和[银行位置说明](https://warcraft.wiki.gg/wiki/List_of_bank_locations)。

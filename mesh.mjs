@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {surfaceFor} from './surface-motion.mjs'
+import {lionUV} from './flags.mjs'
 import {fishFor} from './fish-motion.mjs'
 import {partFor} from './forge-motion.mjs'
 import {mapForMaterial,pavingFrame} from './normal-maps.mjs'
@@ -54,7 +55,8 @@ export function unpack(buffer,onPart){
  let positions=get(f.attributes.POSITION),normals=get(f.attributes.NORMAL),idx=get(f.indices)
  let {baseColorFactor:c,metallicFactor:m}=mat.pbrMetallicRoughness
  let type=materialKind(mat,n.name)
- if(zone.startsWith('canvas')||zone.startsWith('flag'))type=19
+ if(key==='lionCloth')type=22
+ else if(zone.startsWith('canvas')||zone.startsWith('flag'))type=19
  if(n.name.startsWith('dwarves_')){
    const id=n.name.split('_')[1]
    if(id==='pour')type=16
@@ -67,6 +69,7 @@ export function unpack(buffer,onPart){
  // params.xz for the deck angle and crosswise coordinate after batching.
  const floor=type===4?pavingFrame(positions,idx,m4):null
  const pane=type===1?paneFrame(positions,m4):null
+ const lion=type===22?lionUV(n.name,positions,m4):null
  if(pane)shade=pane.shade
  if(floor)c=c.map(value=>value*(.9+.2*shade))
  for(let i=0;i<positions.length;i+=3){
@@ -74,7 +77,9 @@ export function unpack(buffer,onPart){
  g.V.push(v.x,v.y,v.z)
  if(floor)g.M.push(floor.angle,type,floor.v(v))
  else g.M.push(m,type,shade)
- if(pane)g.C.push((v[pane.axis]-pane.lo[pane.axis])/pane.size[pane.axis],(v.y-pane.lo.y)/pane.size.y,1)
+ // Pigment comes from the cloth texture, leaving the paint channels for UVs.
+ if(lion)g.C.push(lion[i/3*2],lion[i/3*2+1],0)
+ else if(pane)g.C.push((v[pane.axis]-pane.lo[pane.axis])/pane.size[pane.axis],(v.y-pane.lo.y)/pane.size.y,1)
  else g.C.push(c[0],c[1],c[2])
  v.fromArray(normals,i).applyMatrix3(m3).normalize()
  g.N.push(v.x,v.y,v.z)

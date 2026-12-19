@@ -1,10 +1,11 @@
 import {gatehouse} from './gatehouse.mjs'
 import {barbican} from './barbican.mjs'
 import {plinth} from './plinth.mjs'
+import {wallBanner} from './flags.mjs'
 // Royal gate, curtain walls, bridge and guardian statuary. Z values denote the base.
 export function gate(g){
   const {box,cone,ball,beam,poly,group}=g
-  const stone='stone', light='trim', gold='gold', dark='slate', blue='blue', black='iron'
+  const stone='stone', light='trim', gold='gold', dark='slate', black='iron'
   const B=(x,y,z,w,d,h,m,a=0,b=0)=>box(m,x,y,z+h*.5,w,d,h,a,b)
   const C=(x,y,z,r,t,h,m,n=8,a=22.5)=>cone(m,x,y,z+h*.5,r,t,h,n,a)
   const P=(x,y,z,pts,d,m,a=0)=>{
@@ -135,6 +136,8 @@ export function gate(g){
         for(let j=0;j<6;j++) B(...xyz(u,-1.4,1.72+j*.47),.865,.128,.456,masonry(i,j),a,.027)
         b(u,-1.18,2.36,1.024,.828,.13,light)
         b(u,-1.17,4.34,.937,.724,.112,light)
+        // Centre each standard on a buttress, clear of the arrow slits.
+        if(i===8||i===16)wallBanner(g,(t,d,z)=>xyz(u+s*t,-1.676-d,5.26+z),1.18,.57)
       }else if(i===5||(i%2===0&&i>2)){
         // The two bays nearest the gate are inside the royal tower.
         b(u,-1.118,3.09,.18,.05,1.1,'dark')

@@ -49,7 +49,7 @@ export const fragmentShader=common+`
 varying vec3 P,N,C,M,rest;
 varying float occ;
 uniform mat4 shadowVP;
-uniform sampler2D shadowTex, brickNormal, slateNormal, blockNormal;
+uniform sampler2D shadowTex, brickNormal, slateNormal, blockNormal, lionPrint;
 uniform float mirrorPass;
 uniform sampler2D reflection;
 uniform mat4 reflectionVP;
@@ -89,12 +89,13 @@ void main(){
  int kind=int(M.y+.5);
  float spec=kind==4?0.:M.x;
  vec3 albedo=kind==4?C:C*(.90+.2*M.z);
+ if(kind==22)albedo=texture2D(lionPrint,C.xy).rgb;
  vec3 axis=abs(n);
  vec2 uv=axis.y>.86?P.xz:vec2(axis.z>axis.x?P.x:P.z,P.y);
  float a=noise2(uv*2.7),b=noise2(uv*12.),c=hash(floor(uv*41.)),w=noise2(uv*.84);
  float tex=.54+.23*a+.27*b+.17*c+.19*w+.12*noise2(uv*.29);
  float rough=.7;
- if(kind==19){
+ if(kind==19||kind==22){
    vec3 face=normalize(cross(dFdx(P),dFdy(P)));
    n=normalize(mix(n,face*sign(dot(face,n)),.58));
    tex*=.99+.045*sin(124.*uv.x)*sin(159.*uv.y);
@@ -153,7 +154,7 @@ void main(){
  L+=mix(vec3(.018,.017,.028),vec3(.111,.079,.052),day)*(1.-n.y)*ao;
  vec3 lit=sunTint*sh;
  vec3 col=albedo*(L+lit*lam*(.71+.29*ao));
- if(kind==19)col+=albedo*vec3(1.,.85,.61)*sunTint*(.04+.28*max(0.,-dot(n,sun)));
+ if(kind==19||kind==22)col+=albedo*vec3(1.,.85,.61)*sunTint*(.04+.28*max(0.,-dot(n,sun)));
  float smoothness=mix(rough,.24,spec);
  float highlight=pow(max(0.,dot(H,n)),mix(163.,8.,smoothness));
  col+=lit*highlight*lam*mix(vec3(.046),albedo*1.64,spec);

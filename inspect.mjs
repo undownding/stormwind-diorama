@@ -4,7 +4,8 @@ import {Matrix4,Quaternion,Vector3} from 'three'
 const data=readFileSync('assets/stormwind.glb'),end=20+data.readUInt32LE(12),doc=JSON.parse(data.subarray(20,end))
 assert.equal(data.length,end+8+doc.buffers[0].byteLength)
 const parts={},sculptures={},mapped=doc.textures.map(()=>0)
-assert.deepEqual(doc.images.map(i=>i.name),['brick normal','slate normal','block normal'])
+assert.deepEqual(doc.images.map(i=>i.name),['brick normal','slate normal','block normal','Stormwind lion'])
+const lions={gate:0,landmarks:0}
 function attribute(id,width){
  const ac=doc.accessors[id],view=doc.bufferViews[ac.bufferView]
  return new Float32Array(data.buffer,data.byteOffset+end+8+(view.byteOffset||0)+(ac.byteOffset||0),ac.count*width)
@@ -45,6 +46,23 @@ for(const node of doc.nodes)if(node.mesh!==undefined){
  parts[k]=(parts[k]||0)+1
  if(k==='gate'&&['Hammer','Marshal','Ranger','Sage','Sentinel'].includes(group))sculptures[group]=(sculptures[group]||0)+count
  const {name,normalTexture:normal}=doc.materials[pr.material]
+ if(name==='lionCloth'){
+   const {index}=doc.materials[pr.material].pbrMetallicRoughness.baseColorTexture
+   const {source,sampler}=doc.textures[index]
+   assert.equal(doc.images[source].name,'Stormwind lion')
+   assert.equal(doc.samplers[sampler].wrapS,33071)
+   assert.equal(doc.samplers[sampler].wrapT,33071)
+   const {POSITION,TEXCOORD_0}=pr.attributes
+   assert.equal(doc.accessors[TEXCOORD_0].count,doc.accessors[POSITION].count)
+   const uv=attribute(TEXCOORD_0,2)
+   assert.ok(uv.every(Number.isFinite))
+   for(let j=0;j<2;j++){
+     const axis=uv.filter((_,i)=>i%2===j)
+     assert.ok(Math.min(...axis)<.01&&Math.max(...axis)>.99,node.name+' clipped crest')
+   }
+   lions[k]++
+   mapped[index]++
+ }
  if(['ashlar','slateBlock','flagstone','hexc1b8aa'].includes(name))assert.equal(normal?.index,2)
  if(k==='gate'&&name==='paving'&&node.extras.sculta.size[0]>20){
    assert.equal(normal?.index,0)
@@ -61,6 +79,7 @@ for(let image of doc.images){
 }
 assert.equal(Object.keys(sculptures).length,5)
 assert.equal(Object.keys(parts).length,9)
+assert.deepEqual(lions,{gate:6,landmarks:1})
 assert.deepEqual(decks.sort(),[-1,1])
 assert.ok(mapped.every(x=>x>0))
 const [clip]=doc.animations

@@ -4,6 +4,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs'
 import {Matrix4,Matrix3,Vector3,Quaternion} from 'three'
 import {animateGLB} from './animation.mjs'
+import {lionUV} from './flags.mjs'
 import {normalMaps,mapForMaterial,pavingFrame} from './normal-maps.mjs'
 import assert from 'node:assert/strict'
 const src=read('assets/full.glb')
@@ -30,9 +31,17 @@ function array(data,dim){
 gltf.images=normalMaps.map(({name})=>({name:name+' normal',mimeType:'image/png',bufferView:append(read('assets/'+name+'-normal.png'))}))
 gltf.samplers=[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}]
 gltf.textures=normalMaps.map((_,source)=>({sampler:0,source}))
+// A single clamped print covers both the wall banners and the royal flag.
+const source=gltf.images.push({name:'Stormwind lion',mimeType:'image/png',bufferView:append(read('assets/lion.png'))})-1
+const sampler=gltf.samplers.push({magFilter:9729,minFilter:9987,wrapS:33071,wrapT:33071})-1
+const lion=gltf.textures.push({sampler,source})-1
 for(let m of gltf.materials){
  const map=mapForMaterial.get(m.name)
  if(map)m.normalTexture={index:normalMaps.indexOf(map),scale:map.scale}
+ if(m.name==='lionCloth'){
+   m.pbrMetallicRoughness.baseColorFactor=[1,1,1,1]
+   m.pbrMetallicRoughness.baseColorTexture={index:lion}
+ }
 }
 const up=new Vector3(0,1,0),v=new Vector3(),n=new Vector3(),t=new Vector3(),b=new Vector3()
 const A=new Matrix4(),inv=new Matrix3(),normal=new Matrix3(),rot=new Quaternion(),scale=new Vector3()
@@ -42,15 +51,20 @@ const next=[],unmapped=new Map()
 for(let node of gltf.nodes){
  if(node.mesh===undefined)continue
  const mesh=originals[node.mesh],pr=mesh.primitives[0],mat=gltf.materials[pr.material]
- if(!mat.normalTexture){
+ if(!mat.normalTexture && mat.name!=='lionCloth'){
    if(!unmapped.has(node.mesh))unmapped.set(node.mesh,next.push(mesh)-1)
    node.mesh=unmapped.get(node.mesh)
    continue
  }
- const idx=mat.normalTexture.index
- mapped[idx]++
  const positions=dataFor(pr.attributes.POSITION),normals=dataFor(pr.attributes.NORMAL)
  A.compose(v.fromArray(node.translation||[0,0,0]),rot.fromArray(node.rotation||[0,0,0,1]),scale.fromArray(node.scale||[1,1,1]))
+ if(mat.name==='lionCloth'){
+   const attributes={...pr.attributes,TEXCOORD_0:array(lionUV(node.name,positions,A),2)}
+   node.mesh=next.push({name:node.name,primitives:[{...pr,attributes}]})-1
+   continue
+ }
+ const idx=mat.normalTexture.index
+ mapped[idx]++
  normal.getNormalMatrix(A)
  inv.setFromMatrix4(A).invert()
  const {name,width,height}=normalMaps[idx]

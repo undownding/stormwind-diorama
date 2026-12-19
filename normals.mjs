@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { deflateSync, inflateSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 import {normalMaps} from './normal-maps.mjs'
+import {lionFabric} from './lion.mjs'
 
 const clamp = x => Math.max(0, Math.min(1,x))
 const mix = (a,b,u) => a+(b-a)*u
@@ -192,6 +193,7 @@ function png(path,rgba,N) {
   console.log(path,data.length,'bytes')
 }
 mkdirSync('assets',{recursive:true})
+png('assets/lion.png',lionFabric(512),512)
 for(const {name,width,height} of normalMaps){
   const sample={brick:mortar,slate,block}[name],size=name==='block'?512:1024
   for(let i=0;i<257;i++){

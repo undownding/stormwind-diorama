@@ -4,7 +4,7 @@ import {loadSculta} from 'sculta-3d'
 import {writeFileSync as write,readFileSync as read} from 'node:fs'
 const colors={stone:'baafa0',trim:'eee2c9',slate:'606475',roof:'295992',navy:'182e51',blue:'154db1',gold:'efb84e',brass:'c28a48',copper:'a75a36',iron:'30343b',steel:'797e86',timber:'4d3227',wood:'956242',plaster:'e1ccac',glass:'edb663',lamp:'ffbc59',dark:'131921',red:'9d392d',bronze:'756046',aqua:'69edff',tile:'944738',paving:'958d80',rock:'434243',water:'206273',grass:'596639',leaf:'495734',pine:'1d4136',tree:'566732',snow:'e3e5e7'}
 // Individually modelled blocks share the wall colours, but have their own relief.
-Object.assign(colors,{ashlar:colors.stone,slateBlock:colors.slate,flagstone:colors.paving,lantern:colors.glass})
+Object.assign(colors,{ashlar:colors.stone,slateBlock:colors.slate,flagstone:colors.paving,lantern:colors.glass,lionCloth:'0d3071'})
 const f=n=>+n.toFixed(5),vec=a=>'('+a.map(f)+')'
 function material(k){
  const rgb=(colors[k]||k.slice(1)).match(/../g).map(s=>f(parseInt(s,16)/255))
