@@ -1,4 +1,5 @@
 import {normalMaps} from './normal-maps.mjs'
+import {stationX,railEnd} from './tram.mjs'
 const [brick,slate,block]=normalMaps
 const period=map=>`vec2(${map.width},${map.height})`
 
@@ -78,7 +79,9 @@ float pool(vec3 pos,float radius){
 }
 void main(){
  #ifdef TRAIN
- if(abs(P.x)>35.99)discard;
+ // Lose the last traces of the silhouette inside the outer portal, even end-on.
+ float remaining=${railEnd.toFixed(1)}-abs(P.x);
+ if(remaining<.16)discard;
  #endif
  if(mirrorPass>.5&&P.y<-.01)discard;
  vec3 n=normalize(N),V=normalize(cameraPosition-P);
@@ -163,6 +166,9 @@ void main(){
  vec3 rail=vec3(.195,.288,.39)+vec3(4.5,2.29,.93)*(ceiling+side+lamp)*(1.-tank*.84);
  rail+=vec3(.07,.64,1.14)*tank*(.93+noise2(uv*.75+tick*.46)*.6);
  rail+=vec3(.03,.37,.62)*pool(vec3(round(P.x/6.)*6.,-6.6,27.62),5.);
+ #ifdef STATION
+ rail+=vec3(3.5,1.77,.52)*pool(vec3(${stationX.toFixed(1)},-6.34,25.97),4.4);
+ #endif
  float cx=P.z>31.68?trainX:backX;
  float node=cx+clamp(round((P.x-cx)/7.8),-1.,1.)*7.8;
  rail+=vec3(.17,1.41,.63)*pool(vec3(node+sign(P.x-node)*2.72,-6.25,P.z>31.68?34.1:29.25),2.2);
@@ -200,6 +206,11 @@ void main(){
  col+=night*albedo*torch*(g*2.26+.15*(1.-ao));
  }
  if(kind==1){
+ #ifdef STATION
+ vec2 pane=fract(uv*vec2(5.3,3.8));
+ float bars=.47+.53*smoothstep(0.,.094,min(pane.x,pane.y));
+ col=vec3(1.59,.739,.184)*bars;
+ #else
  // Only the physical mullions divide the pane. Cooler sky reflections
  // build up at grazing angles, while lamplight falls off near the reveal.
  vec2 pane=C.xy;
@@ -213,9 +224,10 @@ void main(){
  vec3 room=mix(vec3(1.,.321,.084),vec3(1.,.50,.136),warm);
  room*=(.02+night*(.41+2.13*warm))*(1.12-.32*pane.y)*(.93+.095*w);
  col=(reflected+room)*(.69+.31*rim);
+ #endif
  }else if(kind==21)col=vec3(1.,.433,.109)*(.24+night*3.28)*(.91+.12*w);
  else if(kind==2)col=vec3(1.,.405,.086)*(P.y<0.?1.61:.53+night*3.5);
- else if(kind==3)col=vec3(.07,.66,1.)*(.36+night*1.48);
+ else if(kind==3)col=vec3(.07,.66,1.)*(P.y<0.?1.46:.36+night*1.48);
  else if(kind==14)col=vec3(3.65,.392,.015)*(1.1+.32*sin(4.*tick+7.*P.z));
  else if(kind>=15&&kind<=18){
    float phase=worksTime*.261799388;
@@ -299,15 +311,33 @@ void main(){
  col+=vec3(.23,.22,.18)*smoothstep(.78,1.,b)*sh*day*.36;
  }else col*=.55;
  #endif
+ float opacity=1.;
+ #ifdef TRAIN
+ // The headlamps and crystal cells dim with the rest of the carriage.
+ col=mix(vec3(.002,.004,.008),col,smoothstep(.94,4.56,remaining));
+ opacity=smoothstep(.16,1.87,remaining);
+ #endif
  float fog=1.-exp(-max(d-41.,0.)*.00072);
  col=mix(col,sky,fog);
- gl_FragColor=vec4(max(col,vec3(0.)),1.);
+ gl_FragColor=vec4(max(col,vec3(0.)),opacity);
 }`
-export const screenVert=`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`
+export const screenVert=`
+uniform mat4 unproject;
+uniform vec3 eye;
+varying vec2 coord;
+varying vec3 ray;
+void main(){
+ vec4 farPoint=unproject*vec4(position.xy,1.,1.);
+ ray=farPoint.xyz-eye*farPoint.w;
+ coord=uv;
+ gl_Position=vec4(position.xy,0.,1.);
+}`
 export const finalPass=common+`
 uniform sampler2D source,dep;
 uniform vec2 size;
 uniform float focus,angle,aperture,entry;
+uniform vec3 eye;
+varying vec3 ray;
 varying vec2 coord;
 float depthAt(vec2 p){
  float z=texture2D(dep,p).x;
@@ -337,6 +367,15 @@ void main(){
  }
  float stars=hash(floor(gl_FragCoord.xy*.68));
  color+=vec3(.28,.41,.52)*smoothstep(.9991,1.,stars)*night*.46;
+ // Only sky seen through an open end receives tunnel darkness. Looking in
+ // from outside, the apertures stay clear all the way to the opposite end.
+ if(abs(ray.x)>.001){
+   float end=sign(ray.x)*${railEnd.toFixed(1)};
+   float t=(end-eye.x)/ray.x;
+   vec2 bore=eye.yz+ray.yz*t;
+   if(t>0. && abs(bore.y-31.675)<4.46 && abs(bore.x+7.43)<4.39)
+     color=vec3(.002,.004,.008);
+ }
  }else{
  vec3 total=color*3.;
  float weight=3.;

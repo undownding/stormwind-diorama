@@ -1,4 +1,5 @@
 import {swept,tress} from './hair.mjs'
+import {headPoses} from './visage.mjs'
 import {ShapeUtils,Vector2} from 'three'
 // Two carved stone elders, drawn in the workshop coordinate frame (+Z up).
 // The independent local frames below keep the pupils blank and the brows clear
@@ -36,17 +37,14 @@ function carving(h){
  function band(m,p,q,f,g,r,s=r,n=8){rod(m,along(p,q,f),along(p,q,g),r,s,n)}
 
  // Rotate cheek decorations in the same frame as the face.
- function head(center,size,yaw,pitch,dwarf){
+ function head(pose,size,dwarf){
    size*=dwarf?1.11:1.045
-   h.face(center,size,yaw,pitch,dwarf?'dwarf':'sage')
-   const s=Math.sin(rad*yaw),c=Math.cos(rad*yaw),st=Math.sin(rad*pitch),ct=Math.cos(rad*pitch)
-   function p(u,v,w){
-     const f=v*ct+w*st
-     return add(center,mul([c*u-s*f,s*u+c*f,w*ct-v*st],size))
-   }
-   const strands=(m,rows,dep=.65)=>lock(m,rows.map(([x,y,z,r])=>[...p(x,y,z),r*size]),[c,s,0],dep)
+   const {place,rotation}=h.face(pose,size,dwarf?'dwarf':'sage')
+   const p=(u,v,w)=>place(u*size,v*size,w*size)
+   const across=sub(place(1,0,0),pose.center)
+   const strands=(m,rows,dep=.65)=>lock(m,rows.map(([x,y,z,r])=>[...p(x,y,z),r*size]),across,dep)
    for(const t of sides){
-     ball(stone,p(t*.329,.006,-.037),size*.056,size*.096,size*.124,6,[-pitch,0,yaw])
+     ball(stone,p(t*.329,.006,-.037),size*.056,size*.096,size*.124,6,rotation)
      // Moustache parts beneath the nose; separated ends curl outwards.
      strands(light,[[.008*t,-.39,-.192,.034],[.106*t,-.391,-.23,.066],[.213*t,-.346,-.284,.08],[.313*t,-.315,-.308,.061],[.358*t,-.271,-.284,.013]],.84)
      strands(stone,[[.271*t,-.145,-.136,.067],[.297*t,-.225,-.315,.09],[.329*t,-.278,-.435,.042]],.63)
@@ -278,14 +276,14 @@ export function makeKhadgar(h){
   [27.368,6.084,-7.119,1.168,1.158,21],[28.531,5.987,-7.312,.063,.069,21]],5)
  for(const t of sides)lock(gold,[[4.953,-5.973,24.377,.155],[5.294+.377*t,-6.498,25.186,.256],[5.906+1.19*t,-6.739,26.347,.192],[6.104+1.09*t,-6.781,27.007,.046]])
  // Deeply cut, windswept beard, divided into irregular pointed locks.
- const p=head([-1.509,2.57,18.156],2.864,-27,12,false)
+ const p=head(headPoses.Khadgar,2.864,false)
  loft(stone,[[8.687,-3.091,1.239,.098,.144],[11.202,-2.965,.508,.389,.563],
-  [13.824,-2.836,.806,.727,.831],[15.071,-2.959,.856,.98,1.186,-27],[16.878,-2.221,1.562,.951,1.013,-27],[17.321,-1.991,1.791,.816,.676,-27]],9)
+  [13.824,-2.836,.806,.727,.831],[15.071,-2.959,.856,.98,1.186,-27],[16.878,-1.92,1.52,.951,1.013,-11],[17.56,-1.53,1.82,.816,.676]],9)
  for(let j=-2;j<=2;j++){
    const u=j*.348
-   lock(j%2?stone:light,[[...p(j*.097,-.307,-.299),.213],[-2.933+u,.238-.401*u,16.031,.344],
+   lock(j%2?stone:light,[[...p(j*.097,-.307,-.299),.213],[-1.688+u,.951-.09*u,17.217,.325],[-2.57+u,.238-.401*u,16.031,.344],
     [-3.373+u,-.157-.432*u,14.624,.353],[-3.307+u*.759,-.013-.317*u,12.638,.247],
-    [-3.094+u*.307,.342,10.834,.153],[-3.101+u*.118,1.324,8.602+Math.abs(j)*.646,.034]],[.881,-.454,0],.94)
+    [-3.094+u*.307,.342,10.834,.153],[-3.101+u*.118,1.324,8.602+Math.abs(j)*.646,.034]],[1,-.18,0],.94)
  }
 }
 
@@ -459,20 +457,20 @@ export function makeKurdran(h){
  // The beard is carried over the breast, while a tied queue streams
  // behind the shoulder toward the trailing fist.
  rod(stone,[-1.202,1.13,11.553],[-1.656,1.24,12.989],1.454,1.083,9)
- const p=head([-1.621,1.229,13.001],3.003,-18,24,true)
+ const p=head(headPoses.Kurdran,3.003,true)
  loft(stone,[[8.291,-1.058,-2.152,.116,.191],[9.923,-1.433,-1.608,1.263,.903],
-   [11.011,-1.762,-.936,1.767,1.101,-18],[12.024,-1.802,-.053,1.413,1.057,-18],
-   [12.563,-1.833,.322,1.15,.909,-18]],9)
+   [11.011,-1.61,-.936,1.767,1.101,-8],[12.024,-1.49,-.053,1.413,1.057,4],
+   [12.64,-1.46,.322,1.15,.909,8]],9)
  for(let i=-2;i<=2;i++){
    const x=i*.582
-   lock(i%2?stone:light,[[...p(i*.101,-.298,-.305),.273],[-2.064+x*.904,-1.061-.271*x,11.563,.445],
-     [-1.924+x*1.087,-1.834-.273*x,10.951,.427],[-1.483+x*.678,-2.353-.105*x,9.802,.328],
-     [-1.114+x*.186,-2.402+.067*x,8.307+Math.abs(i)*.464,.044]],[.93,-.319,0],.87)
+   lock(i%2?stone:light,[[...p(i*.101,-.298,-.305),.273],[-1.51+x*.904,-1.061+.09*x,11.563,.445],
+     [-1.64+x*1.087,-1.834-.082*x,10.951,.427],[-1.483+x*.678,-2.353-.105*x,9.802,.328],
+     [-1.114+x*.186,-2.402+.067*x,8.307+Math.abs(i)*.464,.044]],[1,0,0],.87)
  }
  for(let t of sides){
-   lock(light,[[...p(t*.209,-.268,-.226),.138],[-2.037+t*1.054,-1.213-.34*t,11.992,.311],
-     [-1.831+t*1.387,-1.406-.426*t,11.493,.342],[-1.571+t*1.515,-1.523-t*.414,11.115,.241],
-     [-1.38+t*1.296,-1.656-t*.357,10.749,.039]],[1,-.31,0],.82)
+   lock(light,[[...p(t*.209,-.268,-.226),.138],[-1.49+t*1.054,-.946+.144*t,12.266,.311],
+     [-1.52+t*1.387,-1.406+.103*t,11.493,.342],[-1.571+t*1.515,-1.523-t*.094,11.115,.241],
+     [-1.38+t*1.296,-1.656-t*.157,10.749,.039]],[1,0,0],.82)
  }
  // The gathered roots and free hair turn in one continuous curve. The
  // outer locks finish at different heights along the trailing shoulder.

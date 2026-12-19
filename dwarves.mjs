@@ -1,4 +1,5 @@
 import {molten} from './molten.mjs'
+import {castWheel,cog,polar} from './gears.mjs'
 import {chimney,furnace} from './furnace.mjs'
 // Northern ironworks, furnace yard and tram headhouse. Z up, dimensions in metres.
 export function dwarves(g){
@@ -9,34 +10,6 @@ export function dwarves(g){
   const wheel=(m,x,y,z,r,t,n=32)=>R(m,x,y,z,r,t,[90,0,0],n)
   const shaft=(m,x,y,z,r,l,n=16)=>C(m,x,y,z,r,l,n,[90,0,0])
   const rivet=(x,y,z,r=.06,m='brass')=>shaft(m,x,y,z,r,.08,8)
-  // One casting with four open sectors, plus a single hexagonal axle end.
-  // The rim and hub share the same straight spokes at every scale.
-  const polar=(a,r)=>[cos(a)*r,sin(a)*r]
-  function castWheel(x,y,z,metal,outline,root,halfDepth){
-    const loop=pts=>'['+pts.map(([u,v])=>'('+u.toFixed(6)+','+v.toFixed(6)+')').join(',')+']'
-    const holes=[]
-    for(let j=0;j<4;j++){
-      const sector=(r,steps)=>{
-        const start=Math.asin(.094/r)
-        return Array.from({length:steps+1},(_,i)=>polar(j*pi/2+start+(pi/2-2*start)*i/steps,r*root))
-      }
-      holes.push(loop([...sector(.79,12).reverse(),...sector(.303,6)]))
-    }
-    g.raw(metal,'extrude2d('+loop(outline)+','+(-halfDepth)+','+halfDepth+',holes=['+holes+']) | rot(90,0,0) | move('+x+','+y+','+z+')')
-    // A shallow draft on the boss catches the light at the axle.
-    const rise=.078*root
-    F(metal,x,y-halfDepth-.42*rise,z,.3*root,.24*root,rise,24,[90,0,0])
-    shaft('iron',x,y-rise/2,z,.18*root,2*halfDepth+rise+.12,6)
-  }
-  function cog(x,y,z,r,n){
-    const step=2*pi/n,root=.77*r,outline=[]
-    for(let j=0;j<n;j++){
-      const a=j*step
-      outline.push(polar(a-.5*step,root),polar(a-.245*step,root),
-        polar(a-.167*step,r),polar(a+.167*step,r),polar(a+.245*step,root))
-    }
-    castWheel(x,y,z,'bronze',outline,root,.105*r)
-  }
   // Keep the two meshing pairs on their common pitch circles. A shorter
   // addendum gives the teeth broader tips without changing the gear ratio.
   const moduleSize=2*Math.hypot(2.248,.976)/33
@@ -64,7 +37,7 @@ export function dwarves(g){
       }
       if(root<base)outline.push(polar(a+halfWidth(root),root))
     }
-    castWheel(x,37.867,z,metal,outline,root,.077)
+    castWheel(g,x,37.867,z,metal,outline,root,.077)
   }
   function sconce(x,y,z){
     B('iron',x,y+.093,z,.125,.355,.177)
@@ -199,7 +172,7 @@ export function dwarves(g){
     for(const z of [4.327,4.972])C('bronze',hx+u*.526,hy-.788,z,.155,.096,10)
   }
   group('flywheel')
-  cog(hx,hy+.113,3.181,.768,10)
+  cog(g,hx,hy+.113,3.181,.768,10)
   group('hammer')
   // Stationary open guide surrounds the sliding piston throughout its stroke.
   const guide=(m,r,h,z)=>g.raw(m,'pipe('+r+',0.169,'+h+',segs=24) | move(-1.792,39.066,'+z+')')
@@ -259,7 +232,7 @@ export function dwarves(g){
     B('iron',x,f-.415,3.707,3.453,.954,.129,[16,0,0])
     shaft('iron',x,f-.14,1+h+.625,.084,.303)
     group('mill'+millIndex++)
-    cog(x,f-.279,1+h+.625,.571,8)
+    cog(g,x,f-.279,1+h+.625,.571,8)
     group('makers')
   }
   workshop(-11.788,44.26,6.629,5.282)
@@ -308,7 +281,7 @@ export function dwarves(g){
   group('hoistWheel')
   shaft('steel',-7.673,40.131,6.716,.271,.823,24)
   for(const y of [39.752,39.991])shaft('bronze',-7.673,y,6.716,.325,.061,24)
-  cog(-7.673,39.615,6.716,.438,8)
+  cog(g,-7.673,39.615,6.716,.438,8)
   group('hoistCable')
   for(const u of both)L('iron',[-7.673+u*.271,39.862,6.716],[-7.673,39.862,4.256],.039)
   group('ladle')

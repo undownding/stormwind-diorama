@@ -33,7 +33,7 @@ if(preview){
     window.renderPose=(i,t,h)=>{
       if(Array.isArray(i)){presets[26]=i;shot(26,true)}else shot(i,true)
       hh=h;worksTime=t;sceneTime=t
-      if(i===23)elapsed+=t
+      if(i in tramTimes)elapsed+=t
       previous=-1;dirty=true;paint(performance.now())
       return {fish:models.fish10.parent.position.toArray(),wheel:models.drive.parent.rotation.z,
         ram:models.ram.parent.position.y,weights:models.canvas4.morphTargetInfluences.slice(),
