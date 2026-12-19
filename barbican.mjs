@@ -14,7 +14,7 @@ export function barbican(g){
   block('trim',s*9.19,-21.126,1.425,.463,8.393,.143)
   for(let j=0;j<8;j++){
    let u=4.66+.579*j
-   block('stone',s*u,-25.17,1.051,.557,.441,.274)
+   block('ashlar',s*u,-25.17,1.051,.557,.441,.274)
    block('trim',s*u,-25.17,1.313,.572,.469,.107)
   }
  }
@@ -45,12 +45,12 @@ export function barbican(g){
   const n=i%2?9:10
   for(let j=0;j<n;j++)block(ash(i+3,j),(j-(n-1)*.5)*9.32/n,-20.738,1.954+.431*i,9.32/n-.011,.115,.423,0,.024)
  }
- for(let j=-9;j<=9;j++)block('stone',.486*j,-20.808,4.882,.257,.264,.354,0,.025)
+ for(let j=-9;j<=9;j++)block('ashlar',.486*j,-20.808,4.882,.257,.264,.354,0,.025)
  block('slate',0,-20.782,5.177,9.39,.353,.181)
  block('trim',0,-20.817,5.348,9.544,.413,.169)
  block('stone',0,-16.978,5.412,9.486,7.656,.281)
  for(let i=0;i<12;i++)for(let j=0;j<10;j++)block(ash(i+1,j+8),(i-5.5)*.784,-20.407+j*.759,5.688,.776,.751,.16,0,.012)
- for(let i=-3;i<=3;i++)block('stone',i*1.157,-20.58,5.851,.642,.506,.481,0,.027)
+ for(let i=-3;i<=3;i++)block('ashlar',i*1.157,-20.58,5.851,.642,.506,.481,0,.027)
  // A recessed passage is formed by the two side walls and a central supporting pier.
  block('stone',0,-15.861,1.061,2.362,5.487,4.472)
  block('stone',0,-13.501,1.071,2.814,.907,4.366)
@@ -78,13 +78,13 @@ export function barbican(g){
    for(let h of [2.426,2.826])block('iron',s*3.806,y+t*1.331,h,.231,.281,.077)
    block('stone',s*(2.62+t*1.341),-13.62,1.04,.373,.713,4.393)
   }
-  for(let j=0;j<14;j++)block('stone',s*4.665,-20.213+j*.488,4.956,.261,.249,.373)
+  for(let j=0;j<14;j++)block('ashlar',s*4.665,-20.213+j*.488,4.956,.261,.249,.373)
   block('slate',s*4.6,-16.98,5.272,.493,7.37,.192)
-  for(let j=0;j<4;j++)block('stone',s*4.473,-19.48+j*1.162,5.844,.506,.648,.497,0,.026)
+  for(let j=0;j<4;j++)block('ashlar',s*4.473,-19.48+j*1.162,5.844,.506,.648,.497,0,.026)
   block('stone',s*2.598,-13.691,4.425,2.741,.812,1.058)
   // Short approach between the rear towers and the city street.
   block('paving',s*2.65,-12.38,.62,3.693,2.488,.435)
-  for(let j=0;j<5;j++)block('stone',s*2.65,-13.024+j*.488,1.043,2.409,.479,.063)
+  for(let j=0;j<5;j++)block('ashlar',s*2.65,-13.024+j*.488,1.043,2.409,.479,.063)
  }
  function pier(x,y,a){
   block('slate',x,y,.458,1.143,1.143,1.136,a,.037)
@@ -106,7 +106,7 @@ export function barbican(g){
   const at=(t,d,h)=>[R*d*cs(t),2.54+h*sn(t)]
   for(let i=0;i<23;i++){
    let l=i*180/23+.06,u=(i+1)*180/23-.06
-   for(let [d1,d2,h1,h2,w,col] of [[.841,1,2.628,3.049,.494,ash(i,2)],[.812,.845,2.503,2.642,.533,'slate'],[.991,1.023,3.025,3.17,.584,'trim']]){
+   for(let [d1,d2,h1,h2,w,col] of [[.841,1,2.628,3.049,.494,ash(i,2)],[.812,.845,2.503,2.642,.533,'slateBlock'],[.991,1.023,3.025,3.17,.584,'trim']]){
     P(col,[at(l,d1,h1),at(l,d2,h2),at(u,d2,h2),at(u,d1,h1)],-w/2,w/2,[90,0,a],[x,y,0])
    }
   }

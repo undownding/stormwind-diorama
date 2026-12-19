@@ -79,7 +79,7 @@ export function gatehouse(g) {
         const n=Math.round((b-a)/.61)+(row%2)
         for(let i=0;i<n;i++){
           const step=(b-a)/n
-          B((i+row)%4?'slate':'#696d76',a+(i+.5)*step,y+s*.016,6.055+row*.261,step-.012,.103,.249,0,.017)
+          B((i+row)%4?'slateBlock':'#696d76',a+(i+.5)*step,y+s*.016,6.055+row*.261,step-.012,.103,.249,0,.017)
         }
       }
     }
@@ -123,8 +123,8 @@ export function gatehouse(g) {
     const a=Math.PI*(j+.031)/9,b=Math.PI*(j+.969)/9
     facade(j===4?'wood':'timber',Y-.296,[point(.451,a),point(.56,a),point(.56,b),point(.451,b)],.099)
   }
-  B('stone',doorX,Y-.406,5.879,1.1,.568,.058,0,.012)
-  B('paving',doorX,Y+.388,5.874,.879,1.034,.048)
+  B('ashlar',doorX,Y-.406,5.879,1.1,.568,.058,0,.012)
+  B('flagstone',doorX,Y+.388,5.874,.879,1.034,.048)
   // A concave sweep over the wings, rising to a steeper bell-shaped roof.
   // Each course overlaps the next. Staggered slates follow the local pitch.
   group('eaves')

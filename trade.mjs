@@ -167,13 +167,13 @@ export function trade(g){
  group('Court')
  for(let j=0;j<4;j++)for(let i=0;i<33;i++) {
   let x=-26+i*1.199+.36*(j%2)
-  B(j===0||j===3?'stone':'paving',x,-6.791+j*.56,1.024,1.18,.548,.067)
+  B(j===0||j===3?'ashlar':'flagstone',x,-6.791+j*.56,1.024,1.18,.548,.067)
  }
  for(let j=0;j<20;j++){
    // Ease the approach into the gap between the inn and jeweller.
    const f=Math.max(0,Math.min(1,(j-10)/4)),pitch=.978-.32*f
    for(let i=-1;i<=1;i++)
-     B(i===0?'paving':'stone',1.308-.885*f+i*pitch,-13.18+j*.743,1.034,pitch-.018,.728,.069)
+     B(i===0?'flagstone':'ashlar',1.308-.885*f+i*pitch,-13.18+j*.743,1.034,pitch-.018,.728,.069)
  }
  const x=-5.392,y=-5.632
  for(let [m,z,r,h] of [['slate',1.122,1.633,.1],['trim',1.181,1.479,.093],['stone',1.236,1.331,.12],['slate',1.395,1.159,.291],['#468c98',1.542,1.072,.06],['trim',1.926,.232,.83],['brass',2.086,.294,.181],['trim',2.395,.643,.123],['#51a8af',2.465,.563,.05],['stone',2.726,.142,.53],['gold',3.012,.181,.131]])D(m,x,y,z,r,h,36)

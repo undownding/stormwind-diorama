@@ -144,7 +144,7 @@ export function dwarves(g){
     B('slate',5+u*2.92,40.567,3.411,2.329,3.182,4.828)
     B('slate',5+u*3.7,42.84,3.278,.994,7.831,4.557)
     for(let j=0;j<4;j++){
-      B(j%2?'steel':'slate',5+u*1.999,38.857,1.253+j*.514,.533,.733,.498,0,.041)
+      B(j%2?'steel':'slateBlock',5+u*1.999,38.857,1.253+j*.514,.533,.733,.498,0,.041)
       B('iron',5+u*1.708,38.857,1.253+j*.514,.109,.682,.493)
     }
     B('copper',5+u*2,38.843,3.027,.774,.859,.184,0,.031)
@@ -170,7 +170,7 @@ export function dwarves(g){
   for(let j=0;j<15;j++){
     const seg=(r,s)=>[r*cos((j+s)*pi/15),r*sin((j+s)*pi/15)]
     const a=(j+.5)*pi/15
-    face(j%2?'steel':'slate',5,38.83,3.055,[seg(1.73,.026),seg(2.305,.026),seg(2.305,.974),seg(1.73,.974)],.681)
+    face(j%2?'steel':'slateBlock',5,38.83,3.055,[seg(1.73,.026),seg(2.305,.026),seg(2.305,.974),seg(1.73,.974)],.681)
     rivet(5+2.078*cos(a),38.463,3.055+2.078*sin(a),.077)
     for(const y of [38.517,40.667,41.523])
       L('bronze',[5+1.71*cos(j*pi/15),y,3.055+1.71*sin(j*pi/15)],[5+1.71*cos((j+1)*pi/15),y,3.055+1.71*sin((j+1)*pi/15)],.098)
@@ -337,10 +337,10 @@ export function dwarves(g){
   group('pavers')
   // Staggered flags lead to the station and leave a clear route to the bridge.
   for(let j=0;j<5;j++)for(let i=0;i<20;i++)
-    B((i+j)%3?'paving':'stone',-9.409+i*.951+(j%2)*.413,34.448+j*.665,1.035,.933,.643,.081,0,.019)
+    B((i+j)%3?'flagstone':'ashlar',-9.409+i*.951+(j%2)*.413,34.448+j*.665,1.035,.933,.643,.081,0,.019)
   for(let j=0;j<12;j++)for(let i=0;i<3;i++){
-    B((i+j)%4?'paving':'slate',-9.105+i*.856,37.823+j*.697,1.033,.838,.685,.076,0,.013)
-    B((i+j)%3?'paving':'stone',.101+i*.733,37.823+j*.697,1.031,.718,.685,.071,0,.012)
+    B((i+j)%4?'flagstone':'slateBlock',-9.105+i*.856,37.823+j*.697,1.033,.838,.685,.076,0,.013)
+    B((i+j)%3?'flagstone':'ashlar',.101+i*.733,37.823+j*.697,1.031,.718,.685,.071,0,.012)
   }
   for(const x of [-9.446,6.372])for(const y of [34.672,37.461]){
     C('slate',x,y,1.362,.311,.618,8)

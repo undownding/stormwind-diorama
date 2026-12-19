@@ -1,8 +1,41 @@
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
+import {Matrix4,Quaternion,Vector3} from 'three'
 const data=readFileSync('assets/stormwind.glb'),end=20+data.readUInt32LE(12),doc=JSON.parse(data.subarray(20,end))
 assert.equal(data.length,end+8+doc.buffers[0].byteLength)
-const parts={},sculptures={},mapped=[0,0]
+const parts={},sculptures={},mapped=doc.textures.map(()=>0)
+assert.deepEqual(doc.images.map(i=>i.name),['brick normal','slate normal','block normal'])
+function attribute(id,width){
+ const ac=doc.accessors[id],view=doc.bufferViews[ac.bufferView]
+ return new Float32Array(data.buffer,data.byteOffset+end+8+(view.byteOffset||0)+(ac.byteOffset||0),ac.count*width)
+}
+// Check the exported UVs independently of the projection code. Both long
+// edges must stay on one course even when the two walls turn in opposite ways.
+const decks=[]
+function checkDeck(node,{POSITION,NORMAL,TEXCOORD_0,TANGENT}){
+ const p=attribute(POSITION,3),normal=attribute(NORMAL,3),uv=attribute(TEXCOORD_0,2),tangent=attribute(TANGENT,4)
+ const world=new Matrix4().compose(new Vector3().fromArray(node.translation??[0,0,0]),
+   new Quaternion().fromArray(node.rotation??[0,0,0,1]),new Vector3().fromArray(node.scale??[1,1,1]))
+ const top=[]
+ for(let i=0;i<p.length/3;i++){
+   if(normal[3*i+1]<.9999)continue
+   const pos=new Vector3().fromArray(p,3*i).applyMatrix4(world)
+   const along=new Vector3().fromArray(tangent,4*i).transformDirection(world)
+   top.push({pos,along,u:uv[2*i],v:uv[2*i+1]})
+ }
+ assert.equal(top.length,4)
+ const corners=top.slice(1).sort((a,b)=>a.pos.distanceTo(top[0].pos)-b.pos.distanceTo(top[0].pos))
+ const [start,side,end,opposite]=[top[0],...corners]
+ for(const [a,b] of [[start,end],[side,opposite]]){
+   const edge=b.pos.clone().sub(a.pos)
+   assert.ok(Math.abs(a.v-b.v)<1e-5,node.name+' skewed courses')
+   assert.ok(Math.abs(Math.abs(a.u-b.u)*7.04-edge.length())<1e-4)
+   assert.ok(Math.abs(edge.normalize().dot(a.along))>.99999)
+ }
+ assert.ok(Math.abs(start.u-side.u)<1e-5)
+ assert.ok(Math.abs(Math.abs(start.v-side.v)*16-5)<1e-4)
+ decks.push(Math.sign(start.pos.x))
+}
 let n=0,triangles=0
 for(const node of doc.nodes)if(node.mesh!==undefined){
  const [k,group]=node.name.split('_'),pr=doc.meshes[node.mesh].primitives[0]
@@ -11,7 +44,12 @@ for(const node of doc.nodes)if(node.mesh!==undefined){
  n++;triangles+=count
  parts[k]=(parts[k]||0)+1
  if(k==='gate'&&['Hammer','Marshal','Ranger','Sage','Sentinel'].includes(group))sculptures[group]=(sculptures[group]||0)+count
- const normal=doc.materials[pr.material].normalTexture
+ const {name,normalTexture:normal}=doc.materials[pr.material]
+ if(['ashlar','slateBlock','flagstone','hexc1b8aa'].includes(name))assert.equal(normal?.index,2)
+ if(k==='gate'&&name==='paving'&&node.extras.sculta.size[0]>20){
+   assert.equal(normal?.index,0)
+   checkDeck(node,pr.attributes)
+ }
  if(!normal)continue
  const {POSITION,TEXCOORD_0,TANGENT}=pr.attributes
  for(let id of [TEXCOORD_0,TANGENT])assert.equal(doc.accessors[id].count,doc.accessors[POSITION].count)
@@ -23,6 +61,7 @@ for(let image of doc.images){
 }
 assert.equal(Object.keys(sculptures).length,5)
 assert.equal(Object.keys(parts).length,9)
+assert.deepEqual(decks.sort(),[-1,1])
 assert.ok(mapped.every(x=>x>0))
 const [clip]=doc.animations
 assert.equal(clip.channels.length,125)

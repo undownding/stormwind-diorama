@@ -4,6 +4,7 @@ import {isSurface,displacements} from './surface-motion.mjs'
 import {fishRig} from './fish-motion.mjs'
 import {ironworks} from './forge.mjs'
 import {unpack} from './mesh.mjs'
+import {normalMaps} from './normal-maps.mjs'
 import {vertexShader,fragmentShader,screenVert,finalPass} from './light.mjs'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas')
@@ -35,9 +36,11 @@ async function loadNormal(key){
  return tex
 }
 async function load(){
- const [model,world,station,train,returnTrain,brick,slate]=await Promise.all([...['glb','world','station','train','returnTrain'].map(decode),loadNormal('brick'),loadNormal('slate')])
- uniforms.brickNormal=un(brick)
- uniforms.slateNormal=un(slate)
+ const [model,world,station,train,returnTrain,...maps]=await Promise.all([
+   ...['glb','world','station','train','returnTrain'].map(decode),
+   ...normalMaps.map(({name})=>loadNormal(name))
+ ])
+ normalMaps.forEach(({name},i)=>{uniforms[name+'Normal']=un(maps[i])})
  window.bundle=null
  let shapes=unpack(model)
  scene.add(shoal)

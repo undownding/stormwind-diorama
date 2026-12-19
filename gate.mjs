@@ -24,10 +24,10 @@ export function gate(g){
       let a=i*30
       const brick=(h,w,d,t,col,r=.888)=>B(x+R*r*sin(a),y-R*r*cos(a),z+h,w,d,t,col,a,.026)
       brick(-.843,.389,.322,.647,light,.829)
-      brick(-.42,.513,.37,.281,stone,.867)
-      brick(.439,.661,.518,.714,stone)
-      brick(1.133,.787,.602,.141,dark)
-      if(i%2===0)brick(.107,.33,.096,.667,'slate',.992)
+      brick(-.42,.513,.37,.281,'ashlar',.867)
+      brick(.439,.661,.518,.714,'ashlar')
+      brick(1.133,.787,.602,.141,'slateBlock')
+      if(i%2===0)brick(.107,.33,.096,.667,'slateBlock',.992)
     }
   }
   function tower(x,y,royal){
@@ -112,7 +112,8 @@ export function gate(g){
     const xyz=(u,v,z)=>[s*17.6+s*u*cos(a)-v*sin(a),-13.5+s*u*sin(a)+v*cos(a),z]
     const b=(u,v,z,w,d,h,m)=>B(...xyz(u,v,z),w,d,h,m,a)
     b(0,0,-.5,L,2.3,2.31,dark)
-    b(0,0,1.69,L,2.08,4.04,stone)
+    // Stop the core inside the deck so it cannot break through the paving.
+    b(0,0,1.69,L,2.08,3.69,stone)
     b(0,0,1.52,L,2.42,.23,light)
     b(0,0,4.99,L,2.23,.2,dark)
     b(0,0,5.13,L,2.38,.25,light)
@@ -122,7 +123,7 @@ export function gate(g){
     const dx=L/24
     for(let i=2;i<23;i++){
       const u=dx*(i-12)
-      b(u,-.94,5.87,.61,.49,.55,stone)
+      b(u,-.94,5.87,.61,.49,.55,'ashlar')
       b(u,-.94,6.4,.72,.59,.11,light)
       b(u,-1.12,4.65,.31,.35,.57,light)
       if(i%4===0){
@@ -147,7 +148,7 @@ export function gate(g){
     for(let i=0;i<4;i++){
       for(let j=0;j<(i%2===0?10:9);j++){
         const u=(j-4.5+(i%2)*.5)*2.05
-        b(u,-1.16,.07+i*.343,2.022,.088,.326,i%2===0?'slate':'paving')
+        b(u,-1.16,.07+i*.343,2.022,.088,.326,i%2===0?'slateBlock':'flagstone')
       }
     }
   }
@@ -167,7 +168,7 @@ export function gate(g){
       P(0,y,0,[[-2.15,i?.9:.391],[-2.15,-1.12],[-1.845,-1.12],...Array.from({length:17},(_,j)=>arc(180-j*11.25,1.845,.94)),[1.845,-1.12],[2.15,-1.12],[2.15,.9],...(!i?[[-.591,.9]]:[])],7.71,dark,90)
       for(let j=0;j<11;j++){
         const a=180*j/11+.2, b=180*(j+1)/11-.2
-        P(0,y,0,[arc(a,1.83,.915),arc(a,2.097,1.138),arc(b,2.097,1.138),arc(b,1.83,.915)],7.865,j%2===0?light:stone,90)
+        P(0,y,0,[arc(a,1.83,.915),arc(a,2.097,1.138),arc(b,2.097,1.138),arc(b,1.83,.915)],7.865,j%2===0?light:'ashlar',90)
       }
     }
     B(0,-15.02,.09,7.71,4.02,.81,dark)
@@ -189,7 +190,7 @@ export function gate(g){
       for(let i=0;i<17;i++){
         const y=-29.52+i*.759,z=i===0?.55:i===1?.851:1.141
         if(y>-19.61||Math.min(Math.abs(y+26.84),Math.abs(y+20.09))<1.83)continue
-        B(3.62*s,y,z-.03,.54,.752,1.329-z,stone,0,.023)
+        B(3.62*s,y,z-.03,.54,.752,1.329-z,'ashlar',0,.023)
         B(3.62*s,y,1.308,.628,.75,.116,light,0,.029)
       }
       // Low iron lanterns leave the views of the silhouettes unobstructed.

@@ -2,6 +2,25 @@ import * as T from 'three'
 import {surfaceFor} from './surface-motion.mjs'
 import {fishFor} from './fish-motion.mjs'
 import {partFor} from './forge-motion.mjs'
+import {mapForMaterial,pavingFrame} from './normal-maps.mjs'
+
+function materialKind(mat,name){
+ if(mat.extras?.sculpture)return 13
+ const key=mat.name,map=mapForMaterial.get(key)
+ if(map)return map.kind
+ if(key==='hexff5716')return 14
+ if(key==='hex51f69a')return 9
+ if(key==='hex137ca6')return 10
+ if(key==='grass')return 11
+ if(key==='glass')return 1
+ if(key==='lamp')return 2
+ if(key==='aqua')return 3
+ if(key==='rock'||name.startsWith('city_wilds'))return 6
+ if(name.startsWith('grove')&&['hex646262','hex6c6961','hex514f51'].includes(key))return 6
+ if((name.startsWith('grove')&&key!=='timber')||(name.startsWith('gate_outerArches')&&['pine','leaf'].includes(key)))return 7
+ return key==='wood'||key==='timber'?8:0
+}
+
 // Sculta glTF 2.0 exports use tightly packed vertex attributes, indexed triangles and parent groups.
 export function unpack(buffer){
  const a=new DataView(buffer),end=20+a.getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,end-20)))
@@ -21,7 +40,7 @@ export function unpack(buffer){
  m3.getNormalMatrix(m4)
  let positions=get(f.attributes.POSITION),normals=get(f.attributes.NORMAL),idx=get(f.indices)
  let {baseColorFactor:c,metallicFactor:m}=mat.pbrMetallicRoughness
- let type=statue?13:key==='hexff5716'?14:key==='hex51f69a'?9:key==='hex137ca6'?10:key==='grass'?11:key==='glass'?1:key==='lamp'?2:key==='aqua'?3:['stone','plaster','slate','paving','hexc1b8aa','hexc4bbad','hexb5ac9c','hexbab3a6','hexb3ab9e','hexb8afa2','hexe1bc98','hexebddbe','hexceb591','hexddc9ad','hexd8d0bf'].includes(key)?4:['roof','navy','tile','hex3e6381','hex2e4d72','hex553c76','hex753327','hex883c2e','hex71322a','hex85372a'].includes(key)?5:key==='rock'||n.name.startsWith('city_wilds')?6:n.name.startsWith('grove')&&['hex646262','hex6c6961','hex514f51'].includes(key)?6:(n.name.startsWith('grove')&&key!=='timber')||(n.name.startsWith('gate_outerArches')&&['pine','leaf'].includes(key))?7:key==='wood'||key==='timber'?8:0
+ let type=materialKind(mat,n.name)
  if(zone.startsWith('canvas')||zone.startsWith('flag'))type=19
  if(n.name.startsWith('dwarves_')){
    const id=n.name.split('_')[1]
@@ -31,13 +50,18 @@ export function unpack(buffer){
    if(id==='hammer'&&type===14)type=18
  }
  let start=g.V.length/3,shade=(Math.sin(start*57.27)*.5+.5)
+ // Bake the per-object tint into the non-metallic brick colour, freeing
+ // params.xz for the deck angle and crosswise coordinate after batching.
+ const floor=type===4?pavingFrame(positions,idx,m4):null
+ if(floor)c=c.map(value=>value*(.9+.2*shade))
  for(let i=0;i<positions.length;i+=3){
  v.fromArray(positions,i).applyMatrix4(m4)
  g.V.push(v.x,v.y,v.z)
+ if(floor)g.M.push(floor.angle,type,floor.v(v))
+ else g.M.push(m,type,shade)
  v.fromArray(normals,i).applyMatrix3(m3).normalize()
  g.N.push(v.x,v.y,v.z)
  g.C.push(c[0],c[1],c[2])
- g.M.push(m,type,shade)
  }
  // Pass each air bubble's centre height and phase through its own vertices.
  if(zone==='station'&&key==='aqua'&&Math.abs(g.V[start*3+2]-27.459)<.07){

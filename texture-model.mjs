@@ -4,6 +4,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs'
 import {Matrix4,Matrix3,Vector3,Quaternion} from 'three'
 import {animateGLB} from './animation.mjs'
+import {normalMaps,mapForMaterial,pavingFrame} from './normal-maps.mjs'
 import assert from 'node:assert/strict'
 const src=read('assets/full.glb')
 const end=20+src.readUInt32LE(12)
@@ -12,7 +13,8 @@ const bin=[src.subarray(end+8)]
 let length=bin[0].length
 const dataFor=id=>{
  const ac=gltf.accessors[id],view=gltf.bufferViews[ac.bufferView]
- return new Float32Array(src.buffer,src.byteOffset+end+8+(view.byteOffset||0)+(ac.byteOffset||0),ac.count*3)
+ const Type={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[ac.componentType]
+ return new Type(src.buffer,src.byteOffset+end+8+(view.byteOffset||0)+(ac.byteOffset||0),ac.count*(ac.type==='VEC3'?3:1))
 }
 function append(bytes,target){
  const index=gltf.bufferViews.length
@@ -25,17 +27,16 @@ function array(data,dim){
  const bufferView=append(Buffer.from(data.buffer),34962)
  return gltf.accessors.push({bufferView,componentType:5126,count:data.length/dim,type:'VEC'+dim})-1
 }
-gltf.images=['brick','slate'].map(k=>({name:k+' normal',mimeType:'image/png',bufferView:append(read('assets/'+k+'-normal.png'))}))
+gltf.images=normalMaps.map(({name})=>({name:name+' normal',mimeType:'image/png',bufferView:append(read('assets/'+name+'-normal.png'))}))
 gltf.samplers=[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}]
-gltf.textures=[{sampler:0,source:0},{sampler:0,source:1}]
-const wall=new Set(['stone','slate','plaster','paving','hexc1b8aa','hexc4bbad','hexb5ac9c','hexbab3a6','hexb3ab9e','hexb8afa2','hexe1bc98','hexebddbe','hexceb591','hexddc9ad','hexd8d0bf'])
-const roof=new Set(['navy','tile','roof','hex553c76','hex753327','hex883c2e','hex71322a','hex85372a','hex3e6381','hex2e4d72'])
+gltf.textures=normalMaps.map((_,source)=>({sampler:0,source}))
 for(let m of gltf.materials){
- if(wall.has(m.name)||roof.has(m.name))m.normalTexture={index:roof.has(m.name)?1:0,scale:roof.has(m.name)?1.09:1.16}
+ const map=mapForMaterial.get(m.name)
+ if(map)m.normalTexture={index:normalMaps.indexOf(map),scale:map.scale}
 }
 const up=new Vector3(0,1,0),v=new Vector3(),n=new Vector3(),t=new Vector3(),b=new Vector3()
 const A=new Matrix4(),inv=new Matrix3(),normal=new Matrix3(),rot=new Quaternion(),scale=new Vector3()
-let mapped=[0,0]
+const mapped=normalMaps.map(()=>0)
 const originals=gltf.meshes
 const next=[],unmapped=new Map()
 for(let node of gltf.nodes){
@@ -52,16 +53,20 @@ for(let node of gltf.nodes){
  A.compose(v.fromArray(node.translation||[0,0,0]),rot.fromArray(node.rotation||[0,0,0,1]),scale.fromArray(node.scale||[1,1,1]))
  normal.getNormalMatrix(A)
  inv.setFromMatrix4(A).invert()
+ const {name,width,height}=normalMaps[idx]
+ const floor=name==='brick'?pavingFrame(positions,dataFor(pr.indices),A):null
+ const angle=floor?.angle??0
+ const horizontal=new Vector3(Math.cos(angle),0,Math.sin(angle))
  const uv=new Float32Array(positions.length/3*2)
  const tangent=new Float32Array(positions.length/3*4)
  for(let j=0,i=0;j<positions.length;j+=3,i++){
   v.fromArray(positions,j).applyMatrix4(A)
   n.fromArray(normals,j).applyMatrix3(normal).normalize()
-  if(Math.abs(n.y)>.9999)t.set(1,0,0).addScaledVector(n,-n.x).normalize()
+  if(Math.abs(n.y)>.9999)t.copy(horizontal).addScaledVector(n,-n.dot(horizontal)).normalize()
   else t.crossVectors(up,n).normalize()
   b.crossVectors(n,t).normalize()
-  uv[2*i]=v.dot(t)/(idx?4.32:7.04)
-  uv[2*i+1]=-v.dot(b)/(idx?3.68:6.8)
+  uv[2*i]=v.dot(t)/width
+  uv[2*i+1]=-(floor&&n.y>.9999?floor.v(v):v.dot(b))/height
   t.applyMatrix3(inv).normalize()
   t.toArray(tangent,4*i);tangent[i*4+3]=1
  }
@@ -83,6 +88,6 @@ chunk.writeUInt32LE(length,0)
 chunk.writeUInt32LE(0x004e4942,4)
 const result=Buffer.concat([header,json,chunk,...bin])
 assert.equal(result.length,result.readUInt32LE(8))
-assert.ok(mapped[0]>0&&mapped[1]>0)
+assert.ok(mapped.every(n=>n>0))
 write('assets/stormwind.glb',result)
 console.log('Normal-mapped objects',mapped,'bytes',result.length)

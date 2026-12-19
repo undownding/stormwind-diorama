@@ -1,6 +1,7 @@
 import {gzipSync} from 'node:zlib'
 import {mkdirSync,readFileSync as read,writeFileSync as write,existsSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
+import {normalMaps} from './normal-maps.mjs'
 let bin=existsSync('node_modules/esbuild/esbuild.exe')?'node_modules/esbuild/esbuild.exe':process.platform==='win32'?'node_modules/@esbuild/win32-x64/esbuild.exe':'node_modules/.bin/esbuild'
 const preview=process.argv.includes('--preview')
 let js=execFileSync(bin,['app.mjs','--bundle','--minify','--legal-comments=none'],{maxBuffer:4e6}).toString()
@@ -23,5 +24,5 @@ if(preview){
 }
 let data={}
 for(let i of ['glb','world','station','train','returnTrain'])data[i]=gzipSync(read('assets/'+(i==='glb'?'full.glb':i+'.ao')),{level:9}).toString('base64')
-for(let name of ['brick','slate'])data[name]=read('assets/'+name+'-normal.png').toString('base64')
+for(const {name} of normalMaps)data[name]=read('assets/'+name+'-normal.png').toString('base64')
 write(preview?'scratch/motion.html':'暴风城.html',read('frame.html','utf8').replace('LICENSE',read('node_modules/three/LICENSE','utf8')).replace('PAYLOAD',()=>JSON.stringify(data)).replace('JSCODE',()=>js))

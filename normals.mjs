@@ -4,8 +4,8 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { deflateSync, inflateSync } from 'node:zlib'
 import assert from 'node:assert/strict'
+import {normalMaps} from './normal-maps.mjs'
 
-const N = 1024, mask = N-1, pixels = N*N
 const clamp = x => Math.max(0, Math.min(1,x))
 const mix = (a,b,u) => a+(b-a)*u
 const smooth = t => t*t*(3-2*t)
@@ -69,6 +69,16 @@ function mortar(u,v) {
   const gray=mix(.229+.047*tooth+.027*grain,tone,.52*rim+.48*face)
   return [h,gray]
 }
+// Dressed stone has tool marks, mineral flecks and small pits but no joints.
+function block(u,v) {
+  const cloud=noise(u,v,9,11,17),cut=noise(u,v,39,46,7)
+  const layer=noise(u+.02*cloud,v+.008*cut,16,82,16)
+  const tooth=noise(u,v,119,133,23),grain=noise(u,v,213,227,14)
+  const pits=ss(.51,.92,-tooth+.32*grain)
+  const height=2.2*cloud+1.25*cut+.74*layer+.51*tooth+.26*grain-1.35*pits
+  const tone=.565+.036*cloud+.027*cut+.018*layer+.012*grain-.066*pits
+  return [height,tone]
+}
 function slate(u,v) {
   const cloud=noise(u,v,21,23,15)
   const cleft=noise(u,v,43,96,16)
@@ -117,11 +127,12 @@ function slate(u,v) {
 
 // All derivatives sample the other side of the image at boundaries. The
 // central gradient is smoothed perpendicular to its axis to anti-alias joints.
-function render(sample,width,height) {
+function render(sample,width,height,N) {
+  const mask=N-1,pixels=N*N
   const H=new Float32Array(pixels),rgba=Buffer.alloc(4*pixels)
   let alpha=0
   for(let i=0;i<pixels;i++){
-    const x=i&mask,y=i>>10
+    const x=i&mask,y=Math.floor(i/N)
     const [h,tone]=sample((x+.5)/N,(y+.5)/N)
     assert.ok(Number.isFinite(h+tone))
     H[i]=h
@@ -161,7 +172,7 @@ function chunk(name,data=Buffer.alloc(0)) {
   for(let b of tags)crc=crcTable[(crc^b)&255]^(crc>>>8)
   return Buffer.concat([uint32(data.length),tags,uint32(~crc)])
 }
-function png(path,rgba) {
+function png(path,rgba,N) {
   const pitch=N*4
   const rows=Buffer.alloc((pitch+1)*N)
   for(let y=0;y<N;y++){
@@ -181,12 +192,13 @@ function png(path,rgba) {
   console.log(path,data.length,'bytes')
 }
 mkdirSync('assets',{recursive:true})
-for(const [name,sample,w,h] of [['brick',mortar,7040,6800],['slate',slate,4320,3680]]){
+for(const {name,width,height} of normalMaps){
+  const sample={brick:mortar,slate,block}[name],size=name==='block'?512:1024
   for(let i=0;i<257;i++){
     const p=i/256
     const close=(a,b)=>a.every((v,k)=>Math.abs(v-b[k])<1e-8)
     assert.ok(close(sample(p,0),sample(p,1)))
     assert.ok(close(sample(0,p),sample(1,p)))
   }
-  png('assets/'+name+'-normal.png',render(sample,w,h))
+  png('assets/'+name+'-normal.png',render(sample,width*1000,height*1000,size),size)
 }

@@ -1,3 +1,7 @@
+import {normalMaps} from './normal-maps.mjs'
+const [brick,slate,block]=normalMaps
+const period=map=>`vec2(${map.width},${map.height})`
+
 export const vertexShader=`
 
 #include <morphtarget_pars_vertex>
@@ -44,7 +48,7 @@ export const fragmentShader=common+`
 varying vec3 P,N,C,M,rest;
 varying float occ;
 uniform mat4 shadowVP;
-uniform sampler2D shadowTex, brickNormal, slateNormal;
+uniform sampler2D shadowTex, brickNormal, slateNormal, blockNormal;
 uniform float mirrorPass;
 uniform sampler2D reflection;
 uniform mat4 reflectionVP;
@@ -79,9 +83,9 @@ void main(){
  if(mirrorPass>.5&&P.y<-.01)discard;
  vec3 n=normalize(N),V=normalize(cameraPosition-P);
  float d=length(cameraPosition-P);
- float spec=M.x;
  int kind=int(M.y+.5);
- vec3 albedo=C*(.90+.2*M.z);
+ float spec=kind==4?0.:M.x;
+ vec3 albedo=kind==4?C:C*(.90+.2*M.z);
  vec3 axis=abs(n);
  vec2 uv=axis.y>.86?P.xz:vec2(axis.z>axis.x?P.x:P.z,P.y);
  float a=noise2(uv*2.7),b=noise2(uv*12.),c=hash(floor(uv*41.)),w=noise2(uv*.84);
@@ -93,18 +97,25 @@ void main(){
    tex*=.99+.045*sin(124.*uv.x)*sin(159.*uv.y);
  }
  vec3 geoNormal=n;
- if(kind==4||kind==5){
+ if(kind==4||kind==5||kind==12){
    bool roof=kind==5;
-   // Project onto a right-handed surface frame, so courses follow the eaves
-   // even where the roof faces are rotated with the keep.
-   vec3 T=abs(n.y)>.9999?normalize(vec3(1,0,0)-n*n.x):normalize(cross(vec3(0.,1.,0.),n));
+   // Horizontal paving follows the deck. Vertical courses stay level.
+   vec3 T;
+   if(abs(n.y)>.9999){
+     float angle=kind==4?M.x:0.;
+     vec3 along=vec3(cos(angle),0.,sin(angle));
+     T=normalize(along-n*dot(along,n));
+   }else T=normalize(cross(vec3(0.,1.,0.),n));
    vec3 B=cross(n,T);
-   vec2 st=vec2(dot(P,T),dot(P,B))/(roof?vec2(4.32,3.68):vec2(7.04,6.8));
-   vec4 tile=roof?texture2D(slateNormal,st):texture2D(brickNormal,st);
+   float across=kind==4&&n.y>.9999?M.z:dot(P,B);
+   vec2 st=vec2(dot(P,T),across)/(roof?${period(slate)}:kind==12?${period(block)}:${period(brick)});
+   vec4 tile=roof?texture2D(slateNormal,st):kind==12?texture2D(blockNormal,st):texture2D(brickNormal,st);
    vec3 relief=tile.rgb*2.-1.;
-   relief.xy*=roof?1.09:1.16;
+   relief.xy*=roof?${slate.scale}:kind==12?${block.scale.toFixed(2)}:${brick.scale};
    n=normalize(T*relief.x+B*relief.y+n*max(relief.z,.08));
    tex*=clamp(1.+(tile.a-.55)*1.69,.37,1.38);
+   // Recess the bevels bordering each bed joint even in diffuse light.
+   if(kind==12)tex*=1.-1.85*axis.y*(1.-axis.y);
    rough=roof?.35:.68;
  }else if(kind==6){
  tex*=.42+.61*noise2(uv*vec2(1.,6.)+w)+.42*noise2(uv*.7);
@@ -112,7 +123,7 @@ void main(){
  tex*=.5+.82*noise2(uv*5.)+.38*c;
  }else if(kind==8)tex*=.72+.56*noise2(uv*vec2(23.,2.3));
  albedo*=tex;
- if(kind==4){
+ if(kind==4||kind==12){
  float age=mix(.54,1.,smoothstep(-.18,2.5,P.y-w*.67));
  albedo*=mix(vec3(.85,.86,.78),vec3(1.),smoothstep(.21,.64,w))*age;
  }
