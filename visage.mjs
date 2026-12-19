@@ -1,13 +1,25 @@
+import {Euler,Quaternion,Vector3} from 'three'
+
+// Local to each statue (+Z up, -Y forward), before the bridge placement.
+// Yaw and roll follow the line across paired facial landmarks. Pitch is
+// the lift of the face in the perpendicular plane, positive chin up.
+export const headPoses={
+ Turalyon:{center:[-.256,-.389,18.388],yaw:-3,pitch:-29,roll:-1},
+ Alleria: {center:[1.18,.61,16.22],yaw:2,pitch:30,roll:2},
+ Khadgar: {center:[-1.509,2.57,18.356],yaw:0,pitch:19,roll:0},
+ Danath:  {center:[-.426,.074,18.571],yaw:-10,pitch:21,roll:5},
+ Kurdran: {center:[-1.621,1.229,13.201],yaw:8,pitch:24,roll:-4}
+}
+
 // Cross sections of a stone portrait, chin to crown. All features share
 // vertices, including the lids, blank eyeballs, alae, philtrum and lips.
 // Depth and width are in thousandths of the head height.
-export function carveFace(h,center,size,yaw=0,pitch=0,style='male'){
+export function carveFace(h,{center,yaw,pitch,roll},size,style='male'){
  const soft=style==='female',broad=style==='dwarf',old=style==='sage',veteran=style==='veteran'
- const {sin,cos,PI}=Math,a=yaw*PI/180,b=-pitch*PI/180
- const point=(x,y,z)=>{
-   const v=y*cos(b)-z*sin(b),w=z*cos(b)+y*sin(b)
-   return [x*cos(a)-v*sin(a),x*sin(a)+v*cos(a),w].map((t,i)=>center[i]+t*size/1000)
- }
+ const {sin,cos,PI}=Math,rad=PI/180,origin=new Vector3(...center)
+ const rotation=new Quaternion().setFromEuler(new Euler(-pitch*rad,-roll*rad,yaw*rad,'ZYX'))
+ const place=(x,y,z)=>new Vector3(x,y,z).applyQuaternion(rotation).add(origin).toArray()
+ const point=(x,y,z)=>place(x*size/1000,y*size/1000,z*size/1000)
  const xs=[0,23,43,62,83,112,146,181,211,235,258,283,309,328,340]
  const pts=[],faces=[],colors=[],rows=[]
  // The upper and lower edges sweep into the canthi. Depth never crosses
@@ -104,4 +116,5 @@ export function carveFace(h,center,size,yaw=0,pitch=0,style='male'){
    colors.push(h.stone,h.stone)
  }
  h.mesh(colors,pts,faces,.965)
+ return {place,rotation}
 }
