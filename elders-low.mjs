@@ -146,67 +146,151 @@ function carving(h){
  return {head,lock,band,grip,handFrame}
 }
 
+// An open, folded collar. Each section goes from the lining at the neck
+// over the roll and out to the tip, then back underneath the facing.
+function turnedCollar({mesh,stone,light,shade,gold,iron}){
+ const ca=Math.cos(-32*rad),sa=Math.sin(-32*rad)
+ const local=(u,v,z)=>[-1.51+ca*u-sa*v,2.57+sa*u+ca*v,z+.143*u]
+ // The front ends tuck into the stole. The ridge climbs behind the ears
+ // and folds down towards the two points above the sleeves.
+ const sections=[
+   [[.56,-1.24,16.07],[.98,-1.59,16.34],[1.14,-1.86,15.97]],
+   [[.76,-.92,16.19],[1.47,-1.35,16.93],[1.99,-1.84,16.21]],
+   [[.91,-.51,16.47],[1.95,-.83,17.39],[2.74,-1.02,16.51]],
+   [[.94,.08,16.69],[2.12,.04,17.72],[3.54,.12,16.23]],
+   [[.85,.68,16.93],[1.91,.97,17.94],[2.74,1.56,16.82]],
+   [[.48,1.01,17.01],[1.11,1.74,18.04],[1.53,2.22,17.16]],
+   [[0,1.13,17.06],[0,1.97,18.08],[0,2.48,17.29]]
+ ]
+ for(const s of sides){
+   const pts=[],faces=[],colors=[]
+   for(const [i,row] of sections.entries()){
+     const [root,ridge,edge]=row.map(([x,y,z])=>local(s*x,y,z))
+     const lower=(p,d)=>add(p,[0,0,-d])
+     const profile=[root,along(root,ridge,.14),along(root,ridge,.77),ridge,
+       along(ridge,edge,.13),along(ridge,edge,.85),edge,lower(edge,.09),
+       lower(ridge,.38),lower(root,.41)]
+     const mats=[shade,light,gold,light,stone,gold,light,shade,iron,shade]
+     const n=profile.length
+     pts.push(...profile)
+     if(!i){
+       for(let j=1;j<n-1;j++){faces.push([0,j+1,j]);colors.push(shade)}
+     }else for(let j=0;j<n;j++){
+       const a=i*n+j,b=i*n+(j+1)%n
+       faces.push([a-n,b-n,b,a]);colors.push(mats[j])
+     }
+   }
+   mesh(colors,pts,s<0?faces.map(f=>f.reverse()):faces,.23)
+   // Raised rays on the inside of the fan, seated in the sloping cloth.
+   for(const i of [1,2,3,4]){
+     const on=(j,k)=>{
+       const [root,peak]=sections[j]
+       const [x,y,z]=along(root,peak,k)
+       return local(s*x,y,z)
+     }
+     const a=on(i,.18),b=on(i,.74),m=along(a,b,.59)
+     const width=mul(unit(sub(on(i+1,.53),on(i-1,.53))),.108)
+     const tip=add(m,[-.041*s,-.049,.078])
+     mesh(gold,[a,sub(m,width),b,add(m,width),tip,add(m,[0,0,-.14])],
+       [[0,1,4],[1,2,4],[2,3,4],[3,0,4],[1,0,5],[2,1,5],[3,2,5],[0,3,5]])
+   }
+ }
+}
+
 export function makeKhadgar(h){
  const {stone,light,shade,dark,gold,iron,rod,loft,ball,mesh,poly,box}=h
  const {head,lock,band,grip,handFrame}=carving(h)
- // Staggered hem, back-swept pleats and a forward step under the gown.
+ // Shape the under-robe, belt and pleated back on one set of sections.
+ // Each row supplies the height, spine, two radii, twist and belt slope.
  const rows=[
-   [0,.02,3.21,4.37,4.24], [.42,-.06,3.11,4.24,4.25],
-   [1.17,-.21,3.09,4.03,4.11],[3.64,-.52,2.53,3.71,3.5],
-   [6.51,-.87,2.02,3.03,2.73],[9.8,-1.29,1.76,2.349,2.19],
-   [11.14,-1.435,1.79,2.13,1.932],[13.61,-1.335,2.04,2.619,2.221],
-   [15.85,-1.154,2.45,2.64,2.03],[16.82,-1.177,2.56,1.56,1.432]
+   [0,-.01,2.84,3.72,3.62,-21,0],[.22,-.02,2.83,3.735,3.623,-21,0],
+   [.81,-.03,2.81,3.537,3.411,-22,.012],[1.13,-.09,2.781,3.429,3.293,-22,.012],
+   [2.32,-.34,2.599,3.064,3.016,-25,.023],[4.52,-.631,2.296,2.748,2.554,-27,.035],
+   [6.84,-.932,2.042,2.331,2.124,-29,.047],[8.94,-1.231,1.792,1.814,1.764,-31,.09],
+   [10.201,-1.349,1.722,1.586,1.485,-32,.153],[10.296,-1.352,1.724,1.717,1.604,-32,.153],
+   [10.406,-1.36,1.731,1.724,1.617,-32,.153],[11.014,-1.381,1.776,1.693,1.583,-32,.153],
+   [11.112,-1.383,1.788,1.694,1.59,-32,.153],[11.186,-1.389,1.813,1.561,1.465,-32,.153],
+   [12.44,-1.426,1.93,1.774,1.539,-33,.116],[13.857,-1.419,2.148,1.938,1.627,-34,.084],
+   [15.342,-1.427,2.418,2.103,1.601,-34,.105],[16.583,-1.482,2.543,1.309,1.17,-33,.126]
  ]
- const N=20,V=[],F=[]
+ function fabric(j,a,extra=0,lift=0){
+   const [z,x,y,w,d,angle,slope]=rows[j],c=Math.cos(angle*rad),s=Math.sin(angle*rad)
+   const fold=(j>=8&&j<=13?0:.047)*Math.cos(10*a+.151*z)
+   const u=(w*(1+fold)+extra)*Math.sin(a),v=-(d*(1+fold)+extra)*Math.cos(a)
+   return [x+c*u-s*v,y+s*u+c*v,z+slope*u+lift]
+ }
+ const V=[],F=[],M=[],n=30
  for(let j=0;j<rows.length;j++){
-   let [z,cx,cy,rx,ry]=rows[j]
-   for(let i=0;i<N;i++){
-     const a=i*2*Math.PI/N-.477+.117*Math.sin(.31*z)
-     const k=(i%2?.904:1.014)+.038*Math.cos(3*a+z*.34)
-     const f= j===0?0:.163*Math.sin(a*2+j*.23)
-     V.push([cx+rx*k*Math.cos(a),cy+ry*k*Math.sin(a),z+f])
+   for(let i=0;i<n;i++){
+     V.push(fabric(j,2*Math.PI*i/n))
+     const a=n*j+i,b=n*j+(i+1)%n
      if(j){
-       const p=j*N+i,q=j*N+(i+1)%N
-       F.push([p-N,q-N,q,p])
+       F.push([a-n,b-n,b,a])
+       const band=({1:shade,2:light,3:shade,9:shade,10:gold,11:light,12:gold,13:shade})[j]
+       M.push(band||((i===0||i===n-1)&&j<9?shade:stone))
      }
    }
  }
- const top=V.length-N
- F.push(Array.from({length:N},(_,i)=>N-1-i),Array.from({length:N},(_,i)=>top+i))
- mesh(stone,V,F)
- // A mantle over the back with distinct ridges, carried by the breeze.
- loft(shade,[[.019,.04,5.178,3.391,2.141,-13],[1.43,.013,5.213,3.324,2.103,-14],
-   [4.26,-.209,4.373,3.174,1.945,-13],[9.77,-.735,3.872,2.274,1.438,-16],
-   [15.341,-1.423,3.631,2.774,1.628,-26],[16.72,-1.472,3.29,2.137,1.217,-27]],10)
- for(let i=-2;i<=2;i++){
-   const a=i*.483+.221,dx=Math.sin(a),dy=Math.cos(a)
-   lock(i%2?stone:light,[[dx*3.79,4.767+dy*2.358,.07,.117],
-    [dx*3.349,4.461+dy*2.462,1.372,.399],[-.37+dx*3.17,3.593+dy*2.385,5.12,.367],
-    [-1.022+dx*2.512,3.21+dy*2.059,10.76,.22],[-1.729+dx*2.341,3.253+dy*1.621,15.992,.072]],[dy,-dx,0])
+ F.push(Array.from({length:n},(_,i)=>n-i-1),Array.from({length:n},(_,i)=>V.length-n+i))
+ M.push(shade,stone)
+ mesh(M,V,F,.7)
+ // Turn back each lapel at the sash. The hem lifts at the sides to
+ // reveal the pleats; gold piping follows the fold up to the collar.
+ for(const s of sides){
+   const pts=[],faces=[],colors=[]
+   const line=[[3,.733,1.321],[4,.664,.96],[5,.621,.48],[6,.599,.19],
+     [7,.566,0],[8,.537,0],[10,.526,0],[12,.52,0],[14,.47,0],[15,.415,0],[16,.379,0],[17,.364,0]]
+   for(const [k,[j,a,lift]] of line.entries()){
+     const hem=k<3?.32:.176
+     const profile=[[0,-.105,0,shade],[0,hem,0,shade],[.096,hem+.051,0,light],
+       [.154,hem+.046,0,gold],[.398,hem*.71,-.36*lift,stone],
+       [.626,.132,-.74*lift,light],[.866,-.122,-lift,stone]]
+     const n=profile.length
+     for(const [i,[du,offset,rise,color]] of profile.entries()){
+       pts.push(fabric(j,s*(a+du),offset,lift+rise))
+       const l=k*n+i
+       if(k&&i){
+         const f=[l-n-1,l-n,l,l-1]
+         faces.push(s>0?f:f.reverse())
+         colors.push(k===1?shade:color)
+       }
+     }
+   }
+   // Return the cut edge into the cloth at both ends of the fold.
+   for(const [a,b] of [[0,6],[pts.length-7,pts.length-1]]){
+     for(let i=a+1;i<b;i++){
+       const face=[a,i,i+1]
+       faces.push((a===0)===(s>0)?face.reverse():face)
+       colors.push(shade)
+     }
+   }
+   mesh(colors,pts,faces,.38)
+   const edge=j=>s*Math.asin(.41/rows[j][3])
+   const seam=j=>fabric(j,edge(j),.024)
+   h.path(gold,[1,2,3,4,5,6,7,8].map(seam),.062,6)
+   for(const j of [3,4,5,6,7]){
+     const p=fabric(j,0,.019),q=fabric(j+1,0,.019)
+     const mid=along(p,q,.49)
+     lock(gold,[[...p,.028],[...add(mid,[s*.224,-s*.129,0]),.087],[...q,.028]],[.85,-.53,0])
+   }
  }
- // A vertical stole follows the twist of the waist.
- for(let i=-1;i<=1;i++){
-   const k=i*.349
-   lock(i===0?light:shade,[[-2.978+1.623*k,.292-1.06*k,.06,.226],
-     [-2.974+1.898*k,.274-1.1*k,1.56,.432],[-2.427+1.637*k,-.022-.887*k,5.181,.449],
-     [-2.059+1.362*k,.065-.717*k,9.669,.357],[-2.103+1.289*k,.338-.591*k,11.6,.228]],[.887,-.46,0])
- }
- loft(shade,[[10.515,-1.368,1.769,2.333,2.07,-26],[11.227,-1.394,1.776,2.27,2.012,-26]],10)
- loft(gold,[[10.943,-1.394,1.785,2.291,2.061,-26],[11.071,-1.394,1.785,2.313,2.052,-26]],10)
- ball(gold,[-2.344,-.014,10.883],.379,.212,.412,6)
+ ball(gold,along(fabric(10,0),fabric(11,0),.5),.302,.216,.364,8)
  // Tall neck and flared turned collar.
  rod(stone,[-1.287,2.318,15.451],[-1.512,2.612,17.779],1.128,.779,9)
- loft(shade,[[15.227,-1.476,2.602,2.442,2.03,-26],[16.74,-1.532,2.861,2.913,2.145,-26],[17.54,-1.423,3.576,2.675,1.49,-26]],10)
- loft(light,[[17.43,-1.423,3.54,2.714,1.535,-26],[17.63,-1.404,3.6,2.736,1.515,-26]],10)
- loft(shade,[[15.68,-1.506,2.085,3.042,2.441,-26],[16.13,-1.563,2.125,3.436,2.362,-26],[17.069,-1.362,2.38,1.996,1.217,-26]],10)
+ loft(stone,[[15.24,-1.356,2.427,2.123,1.606,-32],[15.91,-1.414,2.49,1.92,1.499,-32],
+   [16.61,-1.499,2.554,1.326,1.315,-32],[16.91,-1.51,2.57,1.035,1.061,-32]],12)
+ loft(stone,[[15.543,-1.341,2.829,1.746,1.35,-32],[16.462,-1.308,3.206,1.72,1.126,-32],
+   [17.28,-1.167,3.245,1.262,.996,-32]],12)
+ turnedCollar(h)
  // Empty sleeve and a relaxed, trailing open hand.
- const shoulder=[-2.714,3.972,15.336],elbow=[-2.788,5.831,11.944],wrist=[-4.435,6.13,9.342]
- rod(stone,shoulder,elbow,1.312,1.043,9)
- ball(stone,elbow,1.067,1.153,1.082,7)
- rod(stone,elbow,wrist,1.183,1.393,9)
- band(shade,elbow,wrist,.766,1.009,1.399,1.484,9)
- band(gold,elbow,wrist,.791,.846,1.451,1.475,9)
- lock(light,[[-3.497,3.641,15.411,.294],[-3.816,5.233,12.405,.434],[-4.73,5.039,10.347,.326],[-4.921,4.824,9.74,.059]],[0,1,0])
+ const shoulder=[-2.714,3.867,14.994],elbow=[-3.102,5.514,11.944],wrist=[-4.435,6.13,9.342]
+ ball(stone,shoulder,1.166,1.23,1.186,9)
+ rod(stone,shoulder,elbow,1.154,.914,10)
+ band(gold,shoulder,elbow,.294,.337,1.125,1.109,10)
+ ball(stone,elbow,.978,1.032,.985,9)
+ rod(stone,elbow,wrist,.926,1.338,10)
+ band(shade,elbow,wrist,.784,1.011,1.278,1.378,10)
+ band(gold,elbow,wrist,.803,.872,1.33,1.353,10)
  // The index hangs straighter than the more tightly bent little finger.
  const open=handFrame([-5.022,6.138,8.371],unit([.504,-.864,0]),[0,0,1],.986)
  open.fingers([
@@ -225,10 +309,11 @@ export function makeKhadgar(h){
    [.45,.104,1.361,.18,.16],[.46,.052,1.467,.082,.094]
  ])
  // The casting arm projects out of the plane of the robe.
- const a=[.012,1.633,15.498],b=[1.557,-1.301,14.836],hand=[3.43,-4.251,17.258]
- rod(stone,a,b,1.546,1.052,9)
- ball(stone,b,1.229,1.295,1.242,8)
- lock(light,[[-.057,.795,14.372,.147],[.76,-1.317,14.04,.43],[1.735,-2.667,14.913,.47],[1.806,-3.697,15.641,.161]],[.68,.37,.45])
+ const a=[.012,1.633,15.321],b=[1.557,-1.301,15.424],hand=[3.43,-4.251,17.258]
+ ball(stone,a,1.332,1.337,1.326,10)
+ rod(stone,a,b,1.31,.983,10)
+ band(gold,a,b,.352,.403,1.224,1.196,10)
+ ball(stone,b,1.041,1.076,1.095,9)
  // A split silverwood staff carries a faceted four-sided stone.
  const butt=[-.431,-1.787,.049],shaft=[[.546,-2.436,4.371],[2.17,-3.476,11.65],hand,[4.692,-5.329,22.794],[5.312,-6.505,25.499]]
  // Fit the wrist to the back of the gripping hand. Fold the cuff away
@@ -249,7 +334,7 @@ export function makeKhadgar(h){
        if(j){faces.push([k-n,l-n,l,k]);colors.push(m)}
      }
    }
-   row(stone,1.196,0,()=>-Math.hypot(...sub(hand,b)))
+   row(stone,1.032,0,()=>-Math.hypot(...sub(hand,b)))
    row(stone,1.393,0,t=>t-.971)
    row(shade,1.429,0,t=>t-.929)
    row(shade,1.466,0,t=>t-.252)
@@ -303,14 +388,14 @@ export function makeKurdran(h){
  }
  // Broad boots on opposite diagonals. The iron-edged soles both meet Z=0.
  for(const s of sides){
-   const back=s>0,x=back?1.929:-4.559,y=back?2.498:.051,yaw=back?29:-42
+   const back=s>0,x=back?2.17:-4.84,y=back?2.498:.051,yaw=back?54:-62
    const c=Math.cos(yaw*rad),v=Math.sin(yaw*rad)
    const pt=(u,a,z)=>[x+c*u-v*a,y+v*u+c*a,z]
-   const ankle=pt(0,.56,2.12),knee=back?[1.19,1.718,4.34]:[-3.585,-.284,4.187]
-   const hip=back?[.448,1.023,6.761]:[-2.672,.112,6.761]
+   const ankle=pt(0,.51,1.92),knee=back?[1.397,1.786,3.28]:[-3.836,-.15,3.447]
+   const hip=back?[.448,1.023,5.234]:[-2.672,.112,5.331]
    const boot=(m,z,a,w,d)=>[m,t=>pt(w*Math.sin(t),a-d*Math.cos(t),z)]
    const axis=([u,a,z],r,Y)=>[u+r*Math.cos(Y*rad),a+r*Math.sin(Y*rad),z]
-   const aim=back?18:-28
+   const aim=back?36:-41
    const q=(t,p,w,d,Y,tilt=0)=>{
      const r=w*Math.sin(t),a=-d*Math.cos(t)
      const point=axis(axis(p,r,Y),a,Y+90)
@@ -320,14 +405,14 @@ export function makeKurdran(h){
    const cuff=(m,z,r)=>[m,t=>q(t,along(ankle,knee,(z-ankle[2])/(knee[2]-ankle[2])),r,r*1.047,aim,.144)]
    const leg=(m,u,r,d)=>[m,t=>q(t,along(knee,hip,u),r,d,aim,.09*(1-u))]
    lathe([
-     boot(iron,0,-.084,1.647,2.923),boot(shade,.218,-.084,1.668,2.943),
-     boot(iron,.354,-.071,1.61,2.874),boot(stone,1.105,-.115,1.586,2.754),
-     boot(light,1.352,-.094,1.495,2.609),boot(stone,1.693,.262,1.426,1.953),
-     boot(stone,2.12,.56,1.293,1.448),cuff(shade,2.705,1.336),
-     cuff(iron,2.747,1.559),cuff(gold,2.896,1.647),cuff(light,3.314,1.686),
-     cuff(stone,3.434,1.613),cuff(shade,3.468,1.241),cuff(iron,3.62,1.197),
-     leg(shade,0,1.279,1.337),leg(shade,.284,1.296,1.395),
-     leg(stone,.49,1.332,1.443),leg(stone,.76,1.283,1.364),leg(stone,1,1.113,1.256)
+     boot(iron,0,-.084,1.657,2.638),boot(shade,.17,-.084,1.673,2.661),
+     boot(iron,.279,-.071,1.636,2.61),boot(stone,.976,-.115,1.585,2.48),
+     boot(light,1.154,-.094,1.494,2.327),boot(stone,1.523,.262,1.367,1.79),
+     boot(stone,1.92,.51,1.225,1.393),cuff(shade,2.074,1.311),
+     cuff(iron,2.165,1.512),cuff(gold,2.337,1.581),cuff(light,2.662,1.623),
+     cuff(stone,2.786,1.571),cuff(shade,2.901,1.472),cuff(iron,3.03,1.433),
+     leg(shade,0,1.46,1.433),leg(shade,.284,1.487,1.45),
+     leg(stone,.49,1.497,1.531),leg(stone,.76,1.418,1.51),leg(stone,1,1.355,1.397)
    ])
    // The poleyn is a convex shield over the flexed joint, ending above
    // the boot. The skirted rim follows the curvature of the thigh.
@@ -343,41 +428,56 @@ export function makeKurdran(h){
    lock(gold,[[...cap(0,1.579,-.447),.028],[...cap(0,1.957,.171),.135],
      [...cap(0,1.623,.795),.042]],[Math.cos(aim*rad),Math.sin(aim*rad),0],.67)
  }
- // Short flared coat. Both raised hems clear the knees. The belly rounds
- // outward above the belt while the shoulders turn back toward the hammer.
- const ca=Math.cos(rad*17),sa=Math.sin(rad*17)
- const waist=(x,d,z)=>[-1.079+ca*x+sa*d,.505+sa*x-ca*d,z]
- const torso=(m,z,w,d,rise=0,turn=17,x=-1.079,y=.505)=>[m,t=>{
+ // A long flared tunic drops between the bent knees. The weight shifts
+ // from the rear foot to the belt and back toward the lowered shoulder.
+ const ca=Math.cos(rad*23),sa=Math.sin(rad*23)
+ const waist=(x,d,z)=>[-.706+ca*x+sa*d,.285+sa*x-ca*d,z-.132*x]
+ const torso=(m,z,w,d,rise=0,turn=23,x=-.706,y=.285,slope=-.132)=>[m,t=>{
    const c=Math.cos(turn*rad),s=Math.sin(turn*rad),u=w*Math.sin(t),a=d*Math.cos(t)
-   return [x+c*u+s*a,y+s*u-c*a,z+rise*Math.sin(t)**2]
+   return [x+c*u+s*a,y+s*u-c*a,z+rise*Math.sin(t)**2+slope*u]
  }]
- lathe([
-   torso(shade,5.347,2.479,1.783,.437),torso(shade,5.497,3.618,2.169,.416),
-   torso(gold,5.627,3.656,2.212,.403),torso(stone,6.481,3.18,2.263),
-   torso(iron,6.52,3.234,2.485),torso(light,6.649,3.254,2.569),
-   torso(shade,7.537,3.26,2.644),torso(light,7.717,3.219,2.608),
-   torso(iron,7.78,2.943,2.317),torso(stone,8.392,3.109,2.447,0,11),
-   torso(stone,9.487,3.124,2.455,0,3,-1.098,.585),
-   torso(stone,10.713,3.023,2.247,0,-7,-1.127,.729),
-   torso(stone,11.329,2.971,2.148,0,-11,-1.145,.719),
-   torso(stone,12.279,1.781,1.436,0,-11,-1.263,.98)
- ],16)
- // A recessed round buckle with a hammered gilt rim and raised angular rune.
- const boss=(m,d,r)=>[m,t=>waist(r*Math.sin(t),d,7.091-r*Math.cos(t))]
- lathe([boss(iron,2.327,.997),boss(iron,2.668,1.043),boss(gold,2.846,.94),
-   boss(gold,2.902,.802),boss(iron,2.874,.729),boss(stone,2.993,.594),boss(stone,3.074,.278)],12)
+ const coat=[
+   torso(iron,3.054,2.791,1.98,.944),torso(shade,3.164,3.351,2.185,.978),
+   torso(light,3.313,3.424,2.24,.945),torso(stone,3.914,3.361,2.285,.864),
+   torso(gold,4.02,3.333,2.304,.846),torso(stone,4.149,3.287,2.289,.814),
+   torso(stone,5.21,2.986,2.19,.351),torso(stone,5.935,2.525,1.985,.187),
+   torso(shade,6.491,2.091,1.824,.073),torso(iron,6.541,2.212,1.942),
+   torso(light,6.684,2.32,2.029),torso(stone,7.337,2.287,2.076),
+   torso(light,7.966,2.339,2.077),torso(iron,8.069,2.127,1.926),
+   torso(gold,8.19,2.156,1.95,0,18,-.756,.322,-.051),
+   torso(stone,8.684,2.245,1.987,0,12,-.858,.436,.039),
+   torso(stone,9.35,2.486,2.071,0,5,-1.103,.619,.156),
+   torso(stone,10.263,2.674,1.974,0,-6,-1.348,.804,.307),
+   torso(stone,11.112,2.363,1.711,0,-9,-1.471,.923,.341),
+   torso(stone,11.778,1.364,1.203,0,-9,-1.558,1.09,.196)
+ ]
+ lathe(coat,20)
+ // Shallow stepped sunburst above the hem and a hammer seal on the belt.
+ const badge=(m,pts,d,thick)=>poly(m,pts,thick,waist(0,d,7.16),[0,0,23])
+ const boss=(m,d,r)=>[m,t=>waist(r*Math.sin(t),d,7.16-r*Math.cos(t))]
+ lathe([boss(iron,1.747,1.149),boss(stone,2.133,1.285),boss(light,2.443,1.232),
+   boss(light,2.585,1.092),boss(iron,2.551,.988),boss(shade,2.65,.952),boss(stone,2.713,.52)],16)
+ badge(iron,[[-.159,.121],[-.161,-.677],[0,-.829],[.161,-.677],[.159,.121]],2.698,.153)
+ badge(gold,[[-.095,.41],[-.1,-.656],[0,-.762],[.1,-.656],[.095,.41]],2.759,.101)
+ badge(gold,[[-.74,.43],[-.65,.614],[.65,.614],[.74,.43],[.717,.028],[-.717,.028]],2.731,.216)
+ // Keep the inlays attached to the actual facets as the coat twists.
+ const onCoat=(j,i)=>{
+   const point=k=>coat[j][1](k*Math.PI/10)
+   return along(point(Math.floor(i)),point(Math.ceil(i)),i-Math.floor(i))
+ }
  for(const s of sides){
-   lock(gold,[[...waist(0,3.006,7.691),.052],[...waist(s*.426,3.06,7.091),.105],
-     [...waist(0,3.006,6.491),.052]],[ca,sa,0],.83)
-   for(const i of [1,2,3,4]){
-     const t=i*s*Math.PI/8,stud=d=>waist(3.236*Math.sin(t)+d*Math.sin(t),2.609*Math.cos(t)+d*Math.cos(t),7.083)
-     rod(light,stud(-.06),stud(.099),.148,.101,6)
+   for(const i of [0,1,2]){
+     const t=s*(i+.5)
+     lock(gold,[[...onCoat(2,t*.38),.068],[...onCoat(4,t*.64),.187],
+       [...onCoat(5,t*.75),.144],[...onCoat(6,t),.033]],[ca,sa,0],.72)
    }
+   const seam=[[14,.84],[15,1.63],[15,2.26],[16,1.97],[16,2.62],[17,2.19],[18,2.063]]
+   h.path(gold,seam.map(([j,i])=>onCoat(j,i*s)),.089,6)
  }
  // Massive rear arm, with a taut forearm and clenched fist.
- const shoulder=[-3.031,1.108,10.251],elbow=[-4.964,1.985,7.963],fist=[-7.166,-.265,8.899]
- ball(stone,shoulder,1.473,1.516,1.538,8)
- rod(stone,shoulder,elbow,1.343,1.164,9)
+ const shoulder=[-3.31,1.129,9.879],elbow=[-5.164,1.826,7.963],fist=[-7.166,-.265,8.899]
+ ball(stone,shoulder,1.489,1.472,1.423,9)
+ rod(stone,shoulder,elbow,1.353,1.147,9)
  ball(stone,elbow,1.285,1.355,1.312,8)
  rod(stone,elbow,fist,1.311,.977,9)
  band(shade,elbow,fist,.293,.704,1.521,1.321,9)
@@ -456,7 +556,7 @@ export function makeKurdran(h){
 
  // The beard is carried over the breast, while a tied queue streams
  // behind the shoulder toward the trailing fist.
- rod(stone,[-1.202,1.13,11.553],[-1.656,1.24,12.989],1.454,1.083,9)
+ rod(stone,[-1.449,1.13,11.364],[-1.656,1.24,12.989],1.063,.908,9)
  const p=head(headPoses.Kurdran,3.003,true)
  loft(stone,[[8.291,-1.058,-2.152,.116,.191],[9.923,-1.433,-1.608,1.263,.903],
    [11.011,-1.61,-.936,1.767,1.101,-8],[12.024,-1.49,-.053,1.413,1.057,4],

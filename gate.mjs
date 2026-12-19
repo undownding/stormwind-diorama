@@ -157,9 +157,11 @@ export function gate(g){
 
   function guardian(s,y,rear){
     const x=(rear?4.116:4.51)*s
-    const role=!s?'Sentinel':rear?(s<0?'Sage':'Ranger'):(s<0?'Hammer':'Marshal')
+    const [role,name]=!s?['Sentinel','Turalyon']:rear?
+      (s<0?['Sage','Khadgar']:['Ranger','Alleria']):
+      (s<0?['Hammer','Kurdran']:['Marshal','Danath'])
     group(role+'Base')
-    plinth(g,x,y,s)
+    plinth(g,x,y,s,name)
     group('Guardians')
   }
   function bridge(){

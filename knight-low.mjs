@@ -107,52 +107,166 @@ function boots(h,p,knee,hip,wide){
   }
 }
 
+// A rolled edge, a narrow reveal and the raised field share a set of
+// nested contours. The field is also the datum for the chased ornament.
+function plate(h,place,outline,rings){
+  const middle=outline.reduce(([u,v],[x,y])=>[u+x/outline.length,v+y/outline.length],[0,0])
+  const n=outline.length,pts=[],faces=[],mats=[]
+  const put=(face,mat)=>{faces.push(face);mats.push(mat)}
+  for(const [j,[k,d,m]] of rings.entries()){
+    for(const [i,p] of outline.entries()){
+      pts.push(place(...at(middle,p,k),d))
+      const a=j*n+i,b=j*n+(i+1)%n
+      if(j)put([a-n,b-n,b,a],m)
+    }
+  }
+  for(const j of [0,rings.length-1]){
+    const [,depth,m]=rings[j]
+    const center=pts.push(place(...middle,depth))-1
+    for(let i=0;i<n;i++){
+      const a=j*n+i,b=j*n+(i+1)%n
+      put(j?[a,b,center]:[b,a,center],m)
+    }
+  }
+  const area=pts.slice(0,n).reduce((s,[x,,z],i)=>s+x*pts[(i+1)%n][2]-z*pts[(i+1)%n][0],0)
+  h.mesh(mats,pts,area<0?faces.map(f=>f.reverse()):faces,.18)
+}
+
+// A tapered V-section follows the same plane as its parent plate.
+function chase(h,place,line,width=.085,metal=h.gold){
+  const pts=[],faces=[]
+  for(let i=0;i<line.length;i++){
+    const [x,z,k=1]=line[i]
+    const [a,b]=line[Math.max(i-1,0)],[c,d]=line[Math.min(i+1,line.length-1)]
+    const length=Math.hypot(c-a,d-b),u=(b-d)*width*k/length,v=(c-a)*width*k/length
+    pts.push(place(x+u,z+v,-.019),place(x,z,.052*k),place(x-u,z-v,-.019),place(x,z,-.067))
+    if(i)for(let j=0;j<4;j++){
+      const p=4*i+j,q=4*i+(j+1)%4
+      faces.push([p-4,q-4,q,p])
+    }
+  }
+  const n=pts.length
+  faces.push([3,2,1,0],[n-4,n-3,n-2,n-1])
+  h.mesh(metal,pts,faces,.12)
+}
+
+function breastplates(h,x,y,vet){
+  const {stone,iron,shade,light,gold}=h
+  // Danath turns towards the aisle with the helmet held against his right ribs.
+  // Turalyon's centre seam leaves the pommel and the gripping thumb clear.
+  const yaw=vet?10:0,ca=cos(yaw),sa=sin(yaw)
+  const front=(u,z,d)=>[x+u*ca+d*sa,y+u*sa-d*ca,z]
+  const rim=[[.89,-.72,shade],[.999,-.174,iron],[1,-.113,shade],[.923,.021,light],
+             [.852,.021,stone],[.82,-.026,iron],[.781,0,gold],[.703,0,gold],[.686,0,stone]]
+  const trim=[[.956,-.54,shade],[1,-.09,iron],[.904,.009,light],[.778,.009,gold],[.70,0,stone]]
+  if(vet){
+    // An arched fauld with two slim ribs rising into the paired breast guards.
+    const arch=(u,z,d)=>front(u,z,2.138+.058*(z-11)-.094*u*u+d)
+    plate(h,arch,[[-1.43,11.032],[-1.262,12.59],[-.946,13.174],[-.526,13.491],
+      [0,13.591],[.526,13.491],[.946,13.174],[1.262,12.59],[1.43,11.032]],trim)
+  }else{
+    // Sweep the baldric in sections so that it wraps around the ribs.
+    const pts=[],faces=[],colors=[]
+    const border=[[-.34,-.26,shade],[-.34,0,iron],[-.277,.073,light],
+      [-.205,.09,gold],[.205,.09,stone],[.277,.073,gold],[.34,0,light],[.34,-.26,iron]]
+    const n=border.length
+    for(let i=0;i<=12;i++){
+      const a=-65+i*11
+      for(const [j,[dz,dr,m]] of border.entries()){
+        pts.push(front((2.289+dr)*sin(a),13.391-.633*sin(a)+dz,(2.146+dr)*cos(a)))
+        const p=i*n+j,q=i*n+(j+1)%n
+        if(i){faces.push([p-n,p,q,q-n]);colors.push(m)}
+      }
+    }
+    faces.push(border.map((_,i)=>i),border.map((_,i)=>pts.length-1-i))
+    colors.push(iron,iron)
+    h.mesh(colors,pts,faces,.35)
+  }
+  for(const s of both){
+    if(vet){
+      const flank=(u,z,d)=>front(s*u,z,3.262-.792*u+d)
+      plate(h,flank,[[1.097,14.196],[1.655,14.515],[2.431,11.994],
+        [1.979,11.866],[1.423,13.462],[1.125,13.683]],trim)
+      const face=(u,z,d)=>front(s*u,z,2.804-.254*u-.398*(z-14.275)+d)
+      plate(h,face,[[.074,14.283],[1.28,14.012],[2.322,13.553],[2.514,14.682],
+        [2.307,15.935],[1.311,16.252],[.727,16.253],[.089,15.72]],rim)
+      // The crescents have a broad foot, then narrow at the gorget.
+      chase(h,face,[[1.144,16.035,.25],[.866,15.761,.73],[.697,15.416,1],
+        [.729,14.932,1.11],[.963,14.615,.93],[1.347,14.411,.13]],.142)
+      chase(h,face,[[1.63,15.874,.23],[1.784,15.223,1],[1.741,14.72,1.1],
+        [1.577,14.435,.18]],.11)
+      const strap=(u,z,d)=>front(s*u,z,1.924-.274*u-.52*(z-16.069)+d)
+      plate(h,strap,[[1.003,15.688],[1.821,15.397],[2.241,16.13],[1.196,16.698]],trim)
+    }else{
+      const face=(u,z,d)=>front(s*u,z,2.436-.159*u-.306*(z-14.32)+d)
+      plate(h,face,[[.066,14.511],[1.177,14.306],[2.296,13.909],[2.748,15.111],
+        [2.494,16.155],[1.249,16.604],[.086,15.753]],rim)
+      // Paired inward volutes and a smaller leaf on the upper branch.
+      chase(h,face,[[.409,15.233,.17],[.641,15.267,.99],[.733,15.06,1.14],
+        [.582,14.873,.91],[.818,14.663,1.09],[1.313,14.598,.96],[1.702,14.693,.91],
+        [1.874,14.997,1.12],[1.789,15.291,1.13],[1.534,15.374,.99],
+        [1.335,15.191,.93],[1.405,14.966,.77],[1.569,15.016,.19]],.125)
+      chase(h,face,[[1.891,15.207,.27],[2.108,15.417,.87],[1.966,15.673,1.03],
+        [1.717,15.711,.89],[1.625,15.961,.22]],.089)
+    }
+  }
+}
+
 function cuirass(h,vet){
-  const {loft,rod,mesh,poly,stone,shade,light,gold,dark}=h
+  const {loft,rod,poly,stone,shade,light,gold,iron}=h
   const y=vet?.49:.16,x=vet?-.063:-.388,b=vet?10.964:11.393
-  loft(shade,[[b-1.759,x,y,1.549,1.408],[b-.893,x,y,2.419,1.822],[b+.233,x,y,2.05,1.516],[13.821,x,y,2.298,1.911],[15.462,x,y,2.983,1.952],[16.732,x,y,1.385,1.429]],10)
-  loft(stone,[[b-.238,x,y,2.13,1.843],[b+.684,x,y,2.112,1.946],[13.769,x,y-.135,2.259,2.077],[14.374,x,y-.092,2.688,2.09],[15.074,x,y,2.429,1.844]],10)
+  loft(shade,[[b-1.759,x,y,1.549,1.408],[b-.893,x,y,2.419,1.822],[b+.233,x,y,2.05,1.516],[13.821,x,y,2.298,1.911],[15.462,x,y+.056,2.855,1.854],[16.37,x,y,1.527,1.21]],12)
+  loft(stone,[[b-.238,x,y,2.13,1.843],[b+.684,x,y,2.112,1.946],[13.769,x,y-.045,2.259,2.077],[14.374,x,y,2.688,2.09],[15.074,x,y,2.429,1.844]],12)
+  breastplates(h,x,y,vet)
   loft(shade,[[b-1.122,x,y-.104,2.684,2.163],[b-.274,x,y-.174,2.31,2.016],[b+.348,x,y,2.233,2.049]],10)
   loft(light,[[b-.86,x,y-.178,2.553,2.17],[b-.16,x,y-.174,2.365,2.156],[b+.201,x,y-.163,2.312,2.074]],10)
   const c=[x-.033,y-2.359,b-.355]
-  poly(shade,[[-.617,.439],[-.576,-.406],[0,-.812],[.576,-.406],[.617,.439],[0,.564]],.413,c)
-  poly(gold,[[-.394,.318],[-.312,-.277],[0,-.546],[.312,-.277],[.394,.318],[0,.354]],.114,add(c,[0,-.225,0]))
+  if(vet){
+    const buckle=(u,z,d)=>add(c,[u,-.215-d,z])
+    plate(h,buckle,[[-.697,-.634],[.697,-.634],[.697,.634],[-.697,.634]],
+      [[1,-.353,iron],[1,-.069,shade],[.903,0,light]])
+    for(const s of both)chase(h,buckle,[[s*.441,.36],[s*.132,.36],[s*.34,0],[s*.273,-.41]],.087)
+    chase(h,buckle,[[-.418,0],[.418,0]],.087)
+  }else{
+    poly(shade,[[-.617,.439],[-.576,-.406],[0,-.812],[.576,-.406],[.617,.439],[0,.564]],.413,c)
+    poly(gold,[[-.394,.318],[-.312,-.277],[0,-.546],[.312,-.277],[.394,.318],[0,.354]],.114,add(c,[0,-.225,0]))
+  }
   for(const t of both){
     const point=(u,v,z)=>[x+t*u,y+v,z]
-    const breast=[point(0,-2.244,13.264),point(2.34,-1.741,13.827),point(3.076,-.618,15.251),point(2.23,-.556,16.411),point(.977,-1.033,16.737),point(0,-1.374,16.417),point(0,-2.309,14.827),point(1.721,-2.226,14.939),point(.391,1.579,14.436)]
-    mesh(light,breast,[[0,1,7,6],[1,2,7],[7,2,3],[7,3,4],[6,7,4,5],[0,8,1],[1,8,2],[2,8,3],[3,8,4],[4,8,5],[0,5,8]])
-    rod(shade,point(0,-2.231,13.276),point(2.355,-1.74,13.852),.095,.095,6)
-    rod(stone,point(.421,-2.108,13.573),point(1.757,-1.875,13.938),.065,.068,5)
-    rod(shade,point(1.938,-1.134,b+.06),point(1.207,-1.821,13.671),.089,.123,5)
     for(let j=0;j<3;j++){
       const a=(j+1)*32
       rod(gold,point(2.137*sin(a),-.181-1.937*cos(a),b-.377),point(2.506*sin(a),-.181-2.229*cos(a),b-.377),.077,.095,5)
     }
   }
   const hx=vet?-.426:-.256,hy=vet?.261:.183
-  loft(shade,[[15.822,x,y,1.378,1.354],[16.468,x,y-.041,1.099,1.221],[17.174,hx,hy,.827,.759],[17.715,hx,hy,.728,.587],[18.293,hx,hy,.657,.517]],9)
-  loft(stone,[[16.068,x,y,1.464,1.439],[16.481,x,y,1.321,1.392],[16.827,x,y,1.258,1.266]],10)
-  loft(light,[[16.683,x,y,1.299,1.309],[16.87,x,y,1.313,1.31]],10)
+  loft(stone,[[15.822,x,y,1.378,1.354],[16.468,hx,hy,1.099,1.137],[17.174,hx,hy,.893,.824],[17.715,hx,hy,.806,.73],[18.293,hx,hy,.657,.517]],10)
+  loft(shade,[[15.948,x,y,1.469,1.564],[16.304,hx,hy,1.306,1.271],
+    [16.49,hx,hy,1.187,1.136]],12)
+  loft(vet?gold:light,[[16.416,hx,hy,1.239,1.226],[16.512,hx,hy,1.297,1.278],
+    [16.73,hx,hy,1.245,1.212],[16.788,hx,hy,1.094,1.079]],12)
 }
 
+// One continuous shell, fuller at the neck and pitched down the upper arm.
 function mantle(h,p,t,full){
-  const {loft,mesh,rod,stone,shade,gold,light}=h
+  const {mesh,stone,shade,light,iron}=h
   const [x,y,z]=p
   const r=full?1:.757
-  const ring=(a,b,c,d)=>[z+a*r,x+t*b*r,y,c*r,d*r]
-  loft(shade,[ring(-1.189,.127,1.19,1.444),ring(-.802,.227,1.753,1.936),ring(-.617,.273,1.72,1.916),ring(.327,0,1.497,1.812)],9)
-  loft(light,[ring(-.897,.223,1.88,2.136),ring(-.631,.283,1.841,2.028),ring(-.067,.138,1.703,1.633),ring(.741,.081,1.319,1.268),ring(1.123,-.158,.873,1.079),ring(1.307,-.267,.246,.417)],9)
-  const q=(a,b,c)=>[x+t*a*r,y+b*r,z+c*r]
-  for(const d of both){
-    const plate=[q(-1.24,1.47*d,.19),q(-1.165,.604*d,1.908),q(-.658,1.276*d,1.418),q(.637,1.642*d,.805),q(1.979,1.01*d,-.755),q(.366,2.194*d,-.408),q(-.8,1.987*d,-.078),q(-.747,.236*d,.338)]
-    mesh(stone,plate,[[0,1,2,6],[6,2,3,5],[3,4,5],[0,6,7],[7,6,5],[7,5,4],[7,4,3],[7,3,2],[7,2,1],[7,1,0]])
-    h.path(shade,[plate[0],plate[6],plate[5],plate[4]],.098*r,5)
-    rod(gold,plate[0],q(-1.236,.647*d,1.847),.062*r,.049*r,5)
-    for(let j=1;j<=3;j++){
-      const a=at(plate[4],plate[5],j*.249)
-      rod(gold,a,add(a,[0,.107*d,.061]),.083*r,.065*r,5)
+  const rows=[[-1.02,.16,1.436,1.688,shade],[-.757,.249,1.81,2.069,iron],
+    [-.634,.293,1.873,2.115,light],[-.401,.294,1.838,2.09,stone],
+    [.398,.138,1.561,1.839,stone],[.869,-.165,1.108,1.291,light],
+    [1.16,-.457,.679,.894,stone],[1.278,-.62,.291,.494,light]]
+  const pts=[],faces=[],colors=[],n=12
+  for(const [j,[h0,shift,w,d,m]] of rows.entries()){
+    for(let i=0;i<n;i++){
+      const u=shift+t*w*sin(i*360/n),v=-d*cos(i*360/n)
+      pts.push([x+t*r*u,y+r*v,z+r*(h0-.391*u+.062*v)])
+      const a=j*n+i,b=j*n+(i+1)%n
+      if(j){faces.push([a-n,b-n,b,a]);colors.push(m)}
     }
   }
+  faces.push(Array.from({length:n},(_,i)=>n-1-i),Array.from({length:n},(_,i)=>pts.length-n+i))
+  colors.push(shade,light)
+  mesh(colors,pts,faces,.39)
 }
 
 function arm(h,a,b,c,veteran){
