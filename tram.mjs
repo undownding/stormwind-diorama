@@ -1,8 +1,12 @@
 // Eastbound and westbound suspension railways. Dimensions are metres, Z up.
 // The station and each three-car consist have independent glTF parents.
 import {fishSpecs} from './fish-motion.mjs';
+import {cog} from './gears.mjs';
+
+export const stationX=-8, railEnd=40;
+
 export function tram(g) {
-  const {box,cyl,cone,beam,ring,ball,poly,group}=g;
+  const {box,cyl,cone,beam,ball,poly,group}=g;
   const face=[90,0,0], axle=[0,90,0], signs=[-1,1], pi=Math.PI;
   const crystal='#51f69a', enamel='#cb6128', ocean='#137ca6';
   let seed=8987;
@@ -20,25 +24,28 @@ export function tram(g) {
 
   group('station');
   // Continuous inspection pits with two overhead flanged monorails.
-  box('dark',0,-25.5,-11.898,71.97,8.95,.18);
-  for(const y of [-28.1,-23.25]){
-    box('iron',0,y,-3.285,72,1.21,.476);
-    box('bronze',0,y,-3.693,72,.328,.58);
-    box('steel',0,y,-4.05,72,.889,.184);
-    box('copper',0,y-.222,-3.692,72,.104,.136);
-    box('dark',0,y,-11.737,72,3.52,.21);
+  const span=2*railEnd,tracks=[-28.1,-23.25],seaStart=12;
+  box('dark',0,-25.5,-11.898,span-.03,8.95,.18);
+  for(const y of tracks){
+    box('iron',0,y,-3.285,span,1.21,.476);
+    box('bronze',0,y,-3.693,span,.328,.58);
+    box('steel',0,y,-4.05,span,.889,.184);
+    box('copper',0,y-.174,-3.692,span,.068,.136);
+    // Light strips in the web clear the inner faces of the rollers.
+    box('lamp',(seaStart-railEnd)/2,y-.207,-3.69,railEnd+seaStart,.021,.07);
+    box('aqua',(seaStart+railEnd)/2,y-.207,-3.69,railEnd-seaStart,.021,.07);
+    box('dark',0,y,-11.737,span,3.52,.21);
     for(const s of signs) {
-      box('steel',0,y+s*1.036,-11.61,72,.122,.19);
-      rod('bronze',0,y+s*.654,-11.54,.124,72);
+      box('steel',0,y+s*1.036,-11.61,span,.122,.19);
+      rod('bronze',0,y+s*.654,-11.54,.124,span);
     }
-    for(let i=-17.5;i<18;i++){
-      const x=i*2;
+    for(let x=1-railEnd;x<railEnd;x+=2){
       for(const s of signs) {
         box('iron',x,y+s*1.377,-11.55,1.94,.622,.233);
         box('bronze',x,y+s*.377,-3.275,.203,.691,.34);
       }
       box('steel',x,y,-11.48,.226,2.15,.19);
-      for(let k=-1;k<=1;k++) box('iron',x+1+.468*k,y,-11.485,.121,1.99,.117);
+      if(x+1<railEnd)for(let k=-1;k<=1;k++)box('iron',x+1+.468*k,y,-11.485,.121,1.99,.117);
     }
   }
   // Central island platform. A yellow stripe and rivets mark its two edges.
@@ -69,10 +76,63 @@ export function tram(g) {
       cyl('bronze',x+s*.137,-26.337,-6.76,.029,1.26,6);
     }
   }
-  // Engine room behind the second track. Inside each bay is a driven gear.
-  box('dark',-12,-21.052,-7.515,48,.104,8.957);
+  // Recessed stair hall. The landing meets the rear carriage at deck height.
+  function entrance(x){
+    const floor=-8.92,spring=-6.86,r=1.94;
+    const arc=(radius,j)=>[radius*Math.cos(j*pi/13),spring+radius*Math.sin(j*pi/13)];
+    const opening=Array.from({length:14},(_,j)=>arc(r,13-j));
+    profile('iron',x,-20.85,0,[[4,floor],[4,-3],[-4,-3],[-4,floor],[-r,floor],...opening,[r,floor]],.51);
+    for(let j=0;j<13;j++){
+      const key=j===6,outer=key?2.64:2.42;
+      profile(key?'brass':'steel',x,-21.2,0,
+        [arc(r,j+.021),arc(outer,j+.021),arc(outer,j+.979),arc(r,j+.979)],key?.58:.42);
+      const [u,z]=arc(1.91,j),[v,h]=arc(1.91,j+1);
+      beam('brass',[x+u,-21.42,z],[x+v,-21.42,h],.069);
+    }
+    side('navy',x,-21.503,spring+2.29,.348,.075,.348,45);
+    side('lamp',x,-21.55,spring+2.29,.193,.052,.193,45);
+    box('iron',x,-20.84,-10.54,8,1.27,2.95);
+    box('steel',x,-20.83,floor-.113,7.86,1.37,.226,0,.031);
+    box('gold',x,-21.364,floor+.009,7.61,.096,.018);
+    // The steps end at a landing with a turn behind the jambs.
+    box('slateBlock',x,-16.44,-8.12,6.48,1.91,2);
+    box('navy',x,-15.578,-5.13,6.48,.22,4.18);
+    for(let j=0;j<10;j++){
+      const y=-20.055+.28*j,z=floor+.18*(j+1);
+      const rise=z-floor+.12;
+      box('slateBlock',x,y,z-rise/2,3.87,.28,rise);
+      box('brass',x,y-.14,z-.037,3.78,.057,.068);
+    }
+    for(const s of signs){
+      const post=x+s*2.18,light=x+s*2.96;
+      box('slateBlock',post,-18.86,-6.028,.512,4.39,6.036);
+      box('steel',post,-21.207,-7.887,.475,.406,2.048);
+      box('brass',x+s*1.91,-21.42,-7.89,.135,.127,2.065);
+      for(const z of [-8.77,spring])box('bronze',post,-21.269,z,.715,.496,.281,0,.039);
+      box('navy',light,-21.157,-6.627,.862,.15,4.482,0,.047);
+      for(const t of signs)box('brass',light+t*.415,-21.258,-6.627,.058,.093,4.482);
+      box('bronze',light,-21.334,-6.69,.456,.277,1.365,0,.091);
+      box('lamp',light,-21.483,-6.69,.233,.086,1.042,0,.04);
+      for(const z of [-7.364,-6.016])box('brass',light,-21.36,z,.561,.367,.128);
+      const rail=x+s*1.648;
+      for(const j of [0,4,9])cyl('bronze',rail,-20.055+.28*j,floor+.18*(j+1)+.455,.065,.927,8);
+      beam('brass',[rail,-20.12,-7.872],[rail,-17.42,-6.136],.077);
+    }
+    for(let i=-2;i<=2;i++){
+      const height=1.88-.244*Math.abs(i);
+      box('bronze',x+i*.468,-15.748,-6.84+height/2,.4,.165,height+.13);
+      box('glass',x+i*.468,-15.85,-6.84+height/2,.274,.07,height);
+    }
+  }
+
+  // Leave one of the two central bays open to the street stairs.
   for(let i=0;i<6;i++) {
     const x=-32+i*8,z=-7.042;
+    if(x===stationX){
+      entrance(x);
+      continue;
+    }
+    box('dark',x,-21.052,-7.515,8,.104,8.957);
     for(let s of signs){
       box('iron',x+s*3.737,-21.26,-7.5,.5,.368,8.995);
       cyl('copper',x+s*3.417,-21.388,-7.45,.121,8.92,10);
@@ -83,15 +143,7 @@ export function tram(g) {
       side('steel',x+3.48*c,-21.323,z+3.48*v,1.251,.31,.378,a*180/pi-90);
       disc('bronze',x+3.48*c,-21.524,z+3.48*v,.112,.107,6);
     }
-    disc('iron',x,-21.169,z,2.53,.111,32);
-    ring('bronze',x,-21.317,z,1.857,.181,face,24);
-    ring('brass',x,-21.49,z,1.788,.057,face,24);
-    radial(16,(c,v,a)=>side('copper',x+c*2.121,-21.326,z+v*2.121,.396,.208,.454,a));
-    radial(8,(c,v,a)=>side('bronze',x+c*1.135,-21.368,z+v*1.135,1.291,.246,.214,a));
-    disc('steel',x,-21.407,z,.791,.218,12);
-    disc('iron',x,-21.511,z,.624,.183,10);
-    disc('brass',x,-21.611,z,.393,.106,8);
-    disc('lamp',x,-21.68,z,.235,.043,8);
+    cog(g,x,-21.24,z,2.09,12,'brass');
   }
   for(const z of [-10.542,-10.965,-11.388]){
     rod('copper',-12,-21.485,z,.159,48);
@@ -105,18 +157,18 @@ export function tram(g) {
     F:[[0,12],[12,14],[6,8]], G:[[14,12],[12,0],[0,2],[2,8],[8,7]],
     E:[[0,12],[12,14],[6,8],[0,2]]
   };
-  for(const x of [-24,0]) {
-    const z=-5.917;
-    for(const s of signs)cyl('bronze',x+s*2.728,-25.913,z+1.74,.074,2.385,8);
-    box('brass',x,-25.913,z,6.913,.182,1.409,0,.064);
-    box('dark',x,-26.002,z,6.754,.068,1.251);
+  for(const x of [-32,.21]) {
+    const z=-5.765;
+    for(const s of signs)cyl('bronze',x+s*2.08,-25.913,z+1.66,.074,2.28,8);
+    box('brass',x,-25.913,z,5.126,.182,1.15,0,.055);
+    box('dark',x,-26.002,z,4.983,.068,1.026);
     [...'IRONFORGE'].forEach((letter,i)=>{
-      const point=n=>[x-2.537+i*.552+.163*(n%3),-26.054,z-.361+.18*Math.floor(n/3)];
-      for(const [a,b] of font[letter]) beam('lamp',point(a),point(b),.044,6);
+      const point=n=>[x-1.92+i*.402+.127*(n%3),-26.054,z-.302+.151*Math.floor(n/3)];
+      for(const [a,b] of font[letter]) beam('lamp',point(a),point(b),.038,6);
     });
-    for(const s of signs)side('lamp',x+2.768,-26.048,z+s*.193,.611,.074,.13,-s*43);
+    for(const s of signs)side('lamp',x+2.014,-26.048,z+s*.151,.468,.074,.101,-s*43);
   }
-  for(const x of [-32,-16,-8,8]){
+  for(const x of [-24,8]){
     const z=-5.532;
     box('bronze',x,-25.816,z,3.217,.33,1.517,0,.109);
     box('dark',x,-25.993,z,3,.081,1.35);
@@ -128,36 +180,71 @@ export function tram(g) {
     for(let s of signs)cyl('iron',x+s*1.077,-25.821,-3.914,.083,1.927,8);
   }
   // Front cut lip, service lighting and copper pressure lines.
-  box('iron',0,-29.96,-11.657,72,.156,.53);
-  rod('bronze',0,-30.036,-11.835,.082,72);
-  for(let x=-35;x<36;x+=2){
+  box('iron',0,-29.96,-11.657,span,.156,.53);
+  rod('bronze',0,-30.036,-11.835,.082,span);
+  for(let x=1-railEnd;x<railEnd;x+=2){
     box('steel',x,-30.059,-11.556,1.717,.087,.271);
     for(const s of signs) disc('bronze',x+s*.704,-30.126,-11.561,.074,.086,6);
-    box(x<12?'lamp':'aqua',x,-30.136,-11.555,.601,.076,.113);
+    box(x<seaStart?'lamp':'aqua',x,-30.136,-11.555,.601,.076,.113);
   }
-  rod('copper',-12,-29.616,-3.356,.207,48);
-  for(let x=-33;x<=9;x+=6) {
+  rod('copper',0,-29.616,-3.356,.207,span);
+  for(let x=-33;x<=33;x+=6) {
     box('iron',x,-29.625,-3.468,.235,.552,.804);
     box('brass',x,-29.625,-3.707,1.373,.563,.166);
-    box('lamp',x,-29.625,-3.851,1.183,.467,.154);
+    box(x<seaStart?'lamp':'aqua',x,-29.625,-3.851,1.183,.467,.154);
+  }
+
+  // Open end frames. Cross sections are drawn in YZ around each running line.
+  // The narrowest clearance is at the top, above the carriage rollers.
+  for(const s of signs){
+    const signal=s<0?'lamp':'aqua';
+    box('dark',s*38,-21.058,-7.472,4,.126,8.92);
+    for(const [pos,d] of [[36.52,.548],[38.08,.23],[39.666,.61]]){
+      const x=s*pos;
+      for(const y of tracks){
+        for(const t of signs){
+          // Inner halves meet on the spine between the tracks.
+          const width=(y===tracks[0]?t<0:t>0)?2.023:2.425;
+          const rim=[[.89,-3.43],[1.767,-4.631],[1.767,-9.986],[1.085,-11.35]];
+          const pts=[[.89,-3.05],...rim,[1.085,-11.638],[width,-11.638],[width,-3.05]];
+          const section=pts.map(([u,v])=>[u*t,v]);
+          poly('iron',t>0?section:section.reverse(),-d/2,d/2,[90,0,90],[x,y,0]);
+          for(const edge of signs){
+            const faceX=x+edge*d*.5;
+            const p=([u,v])=>[faceX,y+t*(u+.089),v];
+            for(let i=1;i<rim.length;i++)beam(pos===38.08?'bronze':'brass',p(rim[i-1]),p(rim[i]),.071);
+          }
+          for(const z of [-5.27,-9.31])box(signal,x,y+t*1.755,z,d*.61,.041,.362);
+        }
+      }
+      // Mark the exposed front of the truss while leaving the view between ribs clear.
+      if(pos===38.08)continue;
+      box('steel',x,-30.126,-7.33,d*.81,.112,7.632,0,.045);
+      box('bronze',x,-30.192,-7.33,d*.47,.071,6.24);
+      for(const z of [-10.848,-4.059]){
+        box('bronze',x,-30.011,z,d*1.35,.583,.426,0,.049);
+        disc('steel',x,-30.307,z,.133,.101,6);
+      }
+      for(let i=-1;i<=1;i++)box(signal,x,-30.248,-7.33+i*.49,d*.33,.071,.335,0,.025);
+    }
   }
 
   // Cutaway pressure tube. Kelp, small fish and bubbles sit behind the ribs.
   box(ocean,24,-21.057,-7.477,24,.122,8.932);
   for(let x=12.18;x<=36;x+=5.91) {
-    box('iron',x,-21.48,-7.395,.337,.386,5.717);
-    box('steel',x,-21.698,-7.395,.162,.086,5.717);
+    box('iron',x,-21.352,-7.395,.337,.32,5.717);
+    box('steel',x,-21.542,-7.395,.162,.086,5.717);
     for(const s of signs){
       const z=-7.395+s*2.804;
       for(let i=0;i<4;i++){
         const a=(i+.5)*pi/8;
-        box('iron',x,-22.972+1.514*Math.cos(a),z+s*1.514*Math.sin(a),.367,.401,.616,[a*180/pi*s,0,0]);
+        box('iron',x,-22.85+1.514*Math.cos(a),z+s*1.514*Math.sin(a),.367,.358,.616,[a*180/pi*s,0,0]);
       }
       box('bronze',x,-26.329,z+1.514*s,.313,6.7,.237);
-      for(let j=0;j<4;j++)disc('brass',x,-21.762,-7.395+s*(.369+.694*j),.062,.062,6);
+      for(let j=0;j<4;j++)disc('brass',x,-21.585,-7.395+s*(.369+.694*j),.062,.062,6);
     }
-    box('bronze',x,-21.739,-6.617,.371,.191,1.36);
-    box('aqua',x,-21.872,-6.617,.196,.106,1.139);
+    box('bronze',x,-21.609,-6.617,.371,.191,1.36);
+    box('aqua',x,-21.736,-6.617,.196,.106,1.139);
   }
   for(const z of [-10.195,-4.68]) {
     rod('steel',24,-21.54,z,.087,24);
@@ -286,7 +373,7 @@ export function tram(g) {
     rod('bronze',cx,y,-4.932,.066,4.419);
     for(let j=-1;j<=1;j++)rod('brass',cx+j*1.321,y,-4.829,.184,.226);
   }
-  for(const [name,y,direction] of [['train',-28.1,1],['returnTrain',-23.25,-1]]){
+  for(const [name,y,direction] of [['train',tracks[0],1],['returnTrain',tracks[1],-1]]){
     group(name);
     for(const x of [-7.8,0,7.8])carriage(x,y,direction);
     for(const x of [-3.9,3.9]){
