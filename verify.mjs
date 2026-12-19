@@ -60,11 +60,12 @@ for(const [key,i] of [['o',13],['d',14]]){
  await page.waitForFunction(id=>document.querySelector('[data-shot="'+id+'"]').getAttribute('aria-pressed')==='true',i)
  assert.ok(await page.locator('#statues').isHidden())
 }
-for(const [key,bar,shots] of [['d','works',[19,20]],['6','fleet',[21,22]],['8','tube',[23]],['3','royal',[24]],['o','command',[25]]]){
+for(const [key,bar,shots] of [['d','works',[19,20]],['6','fleet',[21,22]],['5','station',[27,28,4]],['8','tube',[29,23,7]],['3','royal',[24]],['o','command',[25]]]){
  await page.keyboard.press(key)
  for(const id of shots){
    await page.locator('#'+bar+' [data-shot="'+id+'"]').click()
    assert.equal(await page.locator('#'+bar+' [aria-pressed="true"]').count(),1)
+   assert.equal(await page.locator('#route').isVisible(),[4,7,23].includes(id))
  }
 }
 await page.keyboard.press('1')

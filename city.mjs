@@ -1,20 +1,22 @@
+import {stationX} from './tram.mjs'
+
 export function city(g){
 const {box:B,cone:C,cyl:D,ball:S,poly:P,beam:L,ring:R,group}=g
-let seed=93856
+// Start at the first surviving course of masonry, keeping the city layout stable.
+let seed=3201629552
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const pick=a=>a[Math.floor(rand()*a.length)],pm=[-1,1],pi=Math.PI
 group('basalt')
 B('iron',0,6.5,-13.54,81,86,2.57,0,.47)
 B('brass',0,6.5,-13.49,81.03,86.03,.165,0,.06)
 B('rock',0,6.5,-12.16,80.04,85.04,.54)
-B('rock',0,11,-7.4,79.94,75.94,9.4)
+// Leave the full width of the railway open and cut a stairwell into its back wall.
+const left=stationX-3.25,right=stationX+3.25
+P('rock',[[-39.97,-26.97],[left,-26.97],[left,-21.45],[right,-21.45],
+ [right,-26.97],[39.97,-26.97],[39.97,48.97],[-39.97,48.97]],-12.1,-2.7)
 B('rock',0,6.5,-1.95,80,85,2.19)
 B('water',0,6.5,-.44,79.97,84.97,.88)
 g.offset(-6)
-for(const s of pm){
- B('rock',37.991*s,-25.491,-7.51,3.978,8.976,9.1)
- for(let i=0;i<24;i++)B('slate',s*37.86,-29.96,-11.77+i*.383,3.7+rand()*.39,.3+rand()*.6,.4,rand()*4)
-}
 for(let i=0;i<62;i++)B('rock',i*1.28-39,-29.87,-1.95,1.31,.43+rand()*.69,1.65+rand()*.51,0,.09)
 group('quays')
 function island(points,h=1){
